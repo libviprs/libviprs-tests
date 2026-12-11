@@ -237,7 +237,7 @@ cargo test --features "jxl avif svg jp2k" --test codec_e2e
 STEP
 
 job test-pdfium
-step PDFIUM_RELEASE=pdfium-8085 PDFIUM_SHA256=ec671f549717c8c3e1642680cd834a9dbc580fb3c239bc3a426e9475166aaa63 <<'STEP'
+step PDFIUM_RELEASE=pdfium-8212 PDFIUM_SHA256=96f6a47d65d2309174898cf9f49fcaa6346008f773c9529185a45d70b2386241 <<'STEP'
 curl -fsSL -o pdfium.tgz "https://github.com/libviprs/libviprs-dep/releases/download/${PDFIUM_RELEASE}/pdfium-linux-x64.tgz"
 echo "${PDFIUM_SHA256}  pdfium.tgz" | sha256sum -c -
 mkdir -p pdfium
@@ -274,7 +274,7 @@ STEP
 step VIPRS_REQUIRE_CLI=1 <<'STEP'
 cargo test --features pvec-raster --test cli_pvec_raster_extract --test cli_pvec_raster
 STEP
-step PDFIUM_RELEASE=pdfium-8085 PDFIUM_SHA256=ec671f549717c8c3e1642680cd834a9dbc580fb3c239bc3a426e9475166aaa63 <<'STEP'
+step PDFIUM_RELEASE=pdfium-8212 PDFIUM_SHA256=96f6a47d65d2309174898cf9f49fcaa6346008f773c9529185a45d70b2386241 <<'STEP'
 curl -fsSL -o pdfium.tgz "https://github.com/libviprs/libviprs-dep/releases/download/${PDFIUM_RELEASE}/pdfium-linux-x64.tgz"
 echo "${PDFIUM_SHA256}  pdfium.tgz" | sha256sum -c -
 mkdir -p "$RUNNER_TEMP/pdfium"

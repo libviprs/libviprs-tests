@@ -11,11 +11,13 @@
 # libc++, so we build on clean Linux inside this container instead.
 #
 # PDFium provenance: the pinned, checksum-verified pdfium binary published by
-# libviprs-dep (our own branch-pinned builder), the SAME source and version
-# (pdfium-8085) that this repo's root Dockerfile, ci.yml, and nightly.yml
-# already consume — NOT a floating bblanchon/pdfium-binaries "latest" channel.
-# Keep PDFIUM_RELEASE and the per-arch SHA-256 digests in lockstep with those
-# files (tests/pdfium_provenance.rs pins that outcome, issue #56).
+# libviprs-dep (our own branch-pinned builder), NOT a floating
+# bblanchon/pdfium-binaries "latest" channel. This image is what the stored
+# libvips parity references were captured with, and REGEN_COMMAND in
+# tests/common/libvips_reference.rs records the same build
+# (VIPRS_REFERENCE_PDFIUM=pdfium-8085). So it stays on 8085 while the root
+# Dockerfile, ci.yml and nightly.yml install 8212 (#390): moving it means
+# regenerating the references with it, and then moving both together.
 #
 # Build:
 #   docker build -f tools/Dockerfile.libvips-pdfium -t libviprs-libvips-pdfium tools/
@@ -50,7 +52,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # --- PDFium (prebuilt) from libviprs-dep, pinned + checksum-verified ---------
-# Pinned to the same pdfium-8085 build the rest of libviprs-tests consumes.
+# Pinned to the pdfium-8085 build the stored references were captured with
+# (see above; the rest of libviprs-tests installs 8212 since #390).
 # The libviprs-dep archive nests everything under a `pdfium-<arch>/` top-level
 # directory, so --strip-components=1 lands lib/libpdfium.so + include/*.h
 # directly under /opt/pdfium. The resolved tag is recorded in
