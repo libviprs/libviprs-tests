@@ -115,6 +115,61 @@ fn strip_comment_lines(src: &str) -> String {
         .join("\n")
 }
 
+/// The libpdfium this suite installs is the one the core's own image installs
+/// (#390).
+///
+/// libviprs' `tools/Dockerfile.ci` asks to be kept in lockstep with this
+/// repo's `Dockerfile` and `ci.yml`, and says it cannot check that itself:
+/// its sibling checkout is often absent. Here it never is, because the core is
+/// a `path = "../libviprs"` dependency and nothing compiles without it, so
+/// the check lives on this side. It compares the release and both per-arch
+/// digests. A pdfium difference between the two images, a rendering change or
+/// a dropped symbol, would otherwise pass `make ci` in one repo and fail in
+/// the other, which is how the core sat on 7881 while this repo ran 8054 (#208).
+#[test]
+fn the_installed_libpdfium_is_the_one_the_core_image_installs() {
+    let core_path = root().join("../libviprs/tools/Dockerfile.ci");
+    let core = std::fs::read_to_string(&core_path).unwrap_or_else(|e| {
+        panic!(
+            "failed to read {}: {e}. The core is a path dependency, so it has to be beside this checkout",
+            core_path.display()
+        )
+    });
+    let ours = read("Dockerfile");
+
+    let release = |src: &str, what: &str| {
+        values_after(src, "PDFIUM_RELEASE")
+            .into_iter()
+            .find(|r| is_pinned_release(r))
+            .unwrap_or_else(|| panic!("{what} pins no PDFIUM_RELEASE"))
+    };
+    let digests = |src: &str| -> Vec<String> {
+        values_after(src, "PDFIUM_SHA256")
+            .into_iter()
+            .filter(|s| is_sha256_hex(s))
+            .collect()
+    };
+
+    let (core_release, our_release) = (
+        release(&core, "the core's tools/Dockerfile.ci"),
+        release(&ours, "Dockerfile"),
+    );
+    assert_eq!(
+        our_release, core_release,
+        "this suite installs {our_release} and the core's tools/Dockerfile.ci installs {core_release}"
+    );
+    let (core_digests, our_digests) = (digests(&core), digests(&ours));
+    assert_eq!(
+        core_digests.len(),
+        2,
+        "positive control: the core pins two per-arch digests, got {core_digests:?}"
+    );
+    assert_eq!(
+        our_digests, core_digests,
+        "the per-arch PDFIUM_SHA256 digests (amd64, arm64) differ from the core's tools/Dockerfile.ci"
+    );
+}
+
 /// Acceptance criterion 1: the committed dylib is removed from the repo.
 /// No native PDFium/library binary may be tracked by git.
 #[test]

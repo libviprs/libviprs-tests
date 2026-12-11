@@ -20,8 +20,8 @@ checksum = "366ffbaa4442f4684d91e2cd7c5ea7c4ed8add41959a31447066e279e432b618"
 
 [[package]]
 name = "acadrust"
-version = "0.6.8"
-source = "git+https://github.com/libviprs/acadrust?rev=f1e00c11f6371c8cfcff2c726620a51a45a2ad1b#f1e00c11f6371c8cfcff2c726620a51a45a2ad1b"
+version = "0.6.9"
+source = "git+https://github.com/libviprs/acadrust?rev=6952c28dfc34996ac4d16adbfd56f80799005d24#6952c28dfc34996ac4d16adbfd56f80799005d24"
 dependencies = [
  "anyhow",
  "bitflags",
@@ -31,6 +31,7 @@ dependencies = [
  "foldhash 0.2.0",
  "indexmap",
  "itoa",
+ "memchr",
  "memmap2",
  "nom 7.1.3",
  "oem_cp",
@@ -39,6 +40,7 @@ dependencies = [
  "ryu",
  "thiserror",
  "web-time",
+ "whichever",
 ]
 
 [[package]]
@@ -1291,7 +1293,7 @@ dependencies = [
 
 [[package]]
 name = "libviprs"
-version = "0.6.1"
+version = "0.7.0"
 dependencies = [
  "ab_glyph",
  "acadrust",
@@ -1326,6 +1328,7 @@ dependencies = [
  "thiserror",
  "tiff 0.11.3",
  "tracing",
+ "weezl",
  "zip",
  "zune-core 0.5.1",
  "zune-jpegxl",
@@ -1877,7 +1880,7 @@ checksum = "1d8f70e07b9c3962945a74e59ca1c511bba65b6419468acc217c457d93f3c740"
 [[package]]
 name = "pvec"
 version = "0.0.0"
-source = "git+https://github.com/libviprs/pvec?rev=e1a768ba53b0fc4d530fc8b528c04159299c6f10#e1a768ba53b0fc4d530fc8b528c04159299c6f10"
+source = "git+https://github.com/libviprs/pvec?rev=544afaf8ee07e75bcb4575c861ced01a3a700fc0#544afaf8ee07e75bcb4575c861ced01a3a700fc0"
 dependencies = [
  "pvec-capabilities",
  "pvec-codec",
@@ -1892,12 +1895,12 @@ dependencies = [
 [[package]]
 name = "pvec-capabilities"
 version = "0.0.0"
-source = "git+https://github.com/libviprs/pvec?rev=e1a768ba53b0fc4d530fc8b528c04159299c6f10#e1a768ba53b0fc4d530fc8b528c04159299c6f10"
+source = "git+https://github.com/libviprs/pvec?rev=544afaf8ee07e75bcb4575c861ced01a3a700fc0#544afaf8ee07e75bcb4575c861ced01a3a700fc0"
 
 [[package]]
 name = "pvec-codec"
 version = "0.0.0"
-source = "git+https://github.com/libviprs/pvec?rev=e1a768ba53b0fc4d530fc8b528c04159299c6f10#e1a768ba53b0fc4d530fc8b528c04159299c6f10"
+source = "git+https://github.com/libviprs/pvec?rev=544afaf8ee07e75bcb4575c861ced01a3a700fc0#544afaf8ee07e75bcb4575c861ced01a3a700fc0"
 dependencies = [
  "pvec-capabilities",
  "pvec-entity",
@@ -1908,7 +1911,7 @@ dependencies = [
 [[package]]
 name = "pvec-components"
 version = "0.0.0"
-source = "git+https://github.com/libviprs/pvec?rev=e1a768ba53b0fc4d530fc8b528c04159299c6f10#e1a768ba53b0fc4d530fc8b528c04159299c6f10"
+source = "git+https://github.com/libviprs/pvec?rev=544afaf8ee07e75bcb4575c861ced01a3a700fc0#544afaf8ee07e75bcb4575c861ced01a3a700fc0"
 dependencies = [
  "pvec-capabilities",
  "pvec-entity",
@@ -1918,7 +1921,7 @@ dependencies = [
 [[package]]
 name = "pvec-container"
 version = "0.0.0"
-source = "git+https://github.com/libviprs/pvec?rev=e1a768ba53b0fc4d530fc8b528c04159299c6f10#e1a768ba53b0fc4d530fc8b528c04159299c6f10"
+source = "git+https://github.com/libviprs/pvec?rev=544afaf8ee07e75bcb4575c861ced01a3a700fc0#544afaf8ee07e75bcb4575c861ced01a3a700fc0"
 dependencies = [
  "lz4_flex",
  "miniz_oxide 0.9.1",
@@ -1933,7 +1936,7 @@ dependencies = [
 [[package]]
 name = "pvec-entity"
 version = "0.0.0"
-source = "git+https://github.com/libviprs/pvec?rev=e1a768ba53b0fc4d530fc8b528c04159299c6f10#e1a768ba53b0fc4d530fc8b528c04159299c6f10"
+source = "git+https://github.com/libviprs/pvec?rev=544afaf8ee07e75bcb4575c861ced01a3a700fc0#544afaf8ee07e75bcb4575c861ced01a3a700fc0"
 dependencies = [
  "pvec-geometry",
  "pvec-numeric",
@@ -1942,7 +1945,7 @@ dependencies = [
 [[package]]
 name = "pvec-geometry"
 version = "0.0.0"
-source = "git+https://github.com/libviprs/pvec?rev=e1a768ba53b0fc4d530fc8b528c04159299c6f10#e1a768ba53b0fc4d530fc8b528c04159299c6f10"
+source = "git+https://github.com/libviprs/pvec?rev=544afaf8ee07e75bcb4575c861ced01a3a700fc0#544afaf8ee07e75bcb4575c861ced01a3a700fc0"
 dependencies = [
  "pvec-numeric",
 ]
@@ -1950,7 +1953,7 @@ dependencies = [
 [[package]]
 name = "pvec-interchange"
 version = "0.0.0"
-source = "git+https://github.com/libviprs/pvec?rev=e1a768ba53b0fc4d530fc8b528c04159299c6f10#e1a768ba53b0fc4d530fc8b528c04159299c6f10"
+source = "git+https://github.com/libviprs/pvec?rev=544afaf8ee07e75bcb4575c861ced01a3a700fc0#544afaf8ee07e75bcb4575c861ced01a3a700fc0"
 dependencies = [
  "miniz_oxide 0.9.1",
  "pvec-capabilities",
@@ -1964,12 +1967,12 @@ dependencies = [
 [[package]]
 name = "pvec-numeric"
 version = "0.0.0"
-source = "git+https://github.com/libviprs/pvec?rev=e1a768ba53b0fc4d530fc8b528c04159299c6f10#e1a768ba53b0fc4d530fc8b528c04159299c6f10"
+source = "git+https://github.com/libviprs/pvec?rev=544afaf8ee07e75bcb4575c861ced01a3a700fc0#544afaf8ee07e75bcb4575c861ced01a3a700fc0"
 
 [[package]]
 name = "pvec-stream"
 version = "0.0.0"
-source = "git+https://github.com/libviprs/pvec?rev=e1a768ba53b0fc4d530fc8b528c04159299c6f10#e1a768ba53b0fc4d530fc8b528c04159299c6f10"
+source = "git+https://github.com/libviprs/pvec?rev=544afaf8ee07e75bcb4575c861ced01a3a700fc0#544afaf8ee07e75bcb4575c861ced01a3a700fc0"
 dependencies = [
  "pvec-components",
  "pvec-container",
@@ -2981,6 +2984,26 @@ name = "weezl"
 version = "0.1.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a28ac98ddc8b9274cb41bb4d9d4d5c425b6020c50c46f25559911905610b4a88"
+
+[[package]]
+name = "whichever"
+version = "0.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "68887c9512981e597d730f1d95b2eb6abdd53385e4e76c35a95e7121e16232b0"
+dependencies = [
+ "whichever-macros",
+]
+
+[[package]]
+name = "whichever-macros"
+version = "0.7.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cb15ad553239d9fdefac12e31e16c7682dc62a2106ba035aec69c5dd15835a7b"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 3.0.6",
+]
 
 [[package]]
 name = "windows-core"
