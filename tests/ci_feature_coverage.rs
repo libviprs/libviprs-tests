@@ -646,15 +646,6 @@ const CORE_FEATURES_NOT_FORWARDED_HERE: &[(&str, &str)] = &[
          no code path, so there is nothing here for a cell to run under it",
     ),
     (
-        "dwg-acadsharp",
-        "enables the experimental acadsharp-rs DWG provider (opt-in, never reachable from the core's default features), a git-only dependency (not on \
-         crates.io yet) that links a NativeAOT archive from libviprs-dep. Forwarding \
-         it would make every cell here fetch and pin that git revision, and without \
-         the archive the provider only reports Unlinked, so a cell would have nothing \
-         real to run. The core's own CI lints it and runs cad_1030_acadsharp_decoder \
-         under the feature, and the DWG decode path is exercised by acadsharp-rs-tests",
-    ),
-    (
         "dwg-acadrust",
         "is one of the core's default features (acadrust is the default DWG provider), \
          so every cell here that builds the core with its defaults already compiles the \

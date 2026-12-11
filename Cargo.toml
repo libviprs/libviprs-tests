@@ -119,18 +119,20 @@ png = "0.18"
 [dev-dependencies]
 # PVec's interchange crate (libviprs/pvec#222), for the raster passthrough in
 # `tests/pmtiles_interop.rs`: an archive it writes has to extract to the tile bytes it was given,
-# and one libviprs writes has to read back the same way (libviprs/libviprs#1328). Pure Rust, a git
-# dependency pinned by a full revision of libviprs/pvec.
-pvec-interchange = { git = "https://github.com/libviprs/pvec", rev = "544afaf8ee07e75bcb4575c861ced01a3a700fc0", version = "0.0.0" }
-# The PVec crates the raster suite (libviprs-tests#305) reads and writes with. `pvec` (the facade,
-# renamed `pvec-facade` as the core names it) and `pvec-geometry` have to be the revision the core's
-# `pvec-raster` feature pins, because the sink takes a `PvecWriter` of that crate's type; the test
-# `tests/pvec_raster_pins.rs` compares the two. The container, capabilities and interchange crates
-# are only handed bytes, but they sit on the same revision so the manifest names one pvec.
-pvec-facade = { package = "pvec", git = "https://github.com/libviprs/pvec", rev = "544afaf8ee07e75bcb4575c861ced01a3a700fc0", version = "0.0.0", features = ["unstable-stream"] }
-pvec-geometry = { git = "https://github.com/libviprs/pvec", rev = "544afaf8ee07e75bcb4575c861ced01a3a700fc0", version = "0.0.0" }
-pvec-container = { git = "https://github.com/libviprs/pvec", rev = "544afaf8ee07e75bcb4575c861ced01a3a700fc0", version = "0.0.0" }
-pvec-capabilities = { git = "https://github.com/libviprs/pvec", rev = "544afaf8ee07e75bcb4575c861ced01a3a700fc0", version = "0.0.0" }
+# and one libviprs writes has to read back the same way (libviprs/libviprs#1328). Pure Rust. It is
+# not on crates.io, so it stays a git dependency at the commit the published PVec crates came from
+# (0ccc6a1b), and the [patch] at the end of this file sends its PVec dependencies to the registry.
+pvec-interchange = { git = "https://github.com/libviprs/pvec", rev = "0ccc6a1ba16d36955a218119d0fa2983e0834ded" }
+# The PVec crates the raster suite (libviprs-tests#305) reads and writes with. The core takes them
+# from crates.io at =0.1.0 since libviprs#1825, and the facade (`pvec-facade` there, its library
+# still `pvec`) and `pvec-geometry` have to be the version the core's `pvec-raster` feature pins,
+# because the sink takes a `PvecWriter` of that crate's type; `tests/pvec_raster_pins.rs` compares
+# them. The container and capabilities crates are only handed bytes, but they sit on the same
+# version so the manifest names one pvec.
+pvec-facade = { package = "pvec-facade", version = "=0.1.0", features = ["unstable-stream"] }
+pvec-geometry = { version = "=0.1.0" }
+pvec-container = { version = "=0.1.0" }
+pvec-capabilities = { version = "=0.1.0" }
 serde_json = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
@@ -179,3 +181,14 @@ required-features = ["pvec-raster"]
 [[test]]
 name = "cli_pvec_raster"
 required-features = ["pvec-raster"]
+
+# pvec-interchange (the git-only dev-dependency above) names its PVec dependencies by path inside the
+# libviprs/pvec repository. This sends them to the registry 0.1.0 crates the core and this suite use,
+# so one copy of each builds.
+[patch."https://github.com/libviprs/pvec"]
+pvec-capabilities = { version = "=0.1.0" }
+pvec-components = { version = "=0.1.0" }
+pvec-container = { version = "=0.1.0" }
+pvec-entity = { version = "=0.1.0" }
+pvec-geometry = { version = "=0.1.0" }
+pvec-numeric = { version = "=0.1.0" }

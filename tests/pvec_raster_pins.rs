@@ -1,23 +1,27 @@
 //! The pins the raster suites stand on (libviprs-tests#305).
 //!
 //! The sink takes a `PvecWriter`, so the `pvec` facade this crate builds the writer with has to be
-//! the revision the core's `pvec-raster` feature pins: another revision is another crate, and the
+//! the version the core's `pvec-raster` feature pins: another version is another crate, and the
 //! types would not meet. This compares the two manifests instead of leaving the mismatch to a
-//! compile error that names no revision.
+//! compile error that names no version. Since libviprs#1825 both take PVec from crates.io, so the
+//! pin is a registry version, not a git revision.
 
 use std::path::Path;
 
-fn rev_of(manifest: &str, krate: &str) -> String {
+/// The registry version `krate` is pinned to in `manifest`, and a refusal if it still names a git
+/// source.
+fn version_of(manifest: &str, krate: &str) -> String {
     let line = manifest
         .lines()
-        .find(|l| l.trim_start().starts_with(krate) && l.contains("rev ="))
-        .unwrap_or_else(|| panic!("no `{krate}` with a rev"));
-    let tail = line.split("rev = \"").nth(1).expect("a rev");
+        .find(|l| l.trim_start().starts_with(&format!("{krate} = {{")))
+        .unwrap_or_else(|| panic!("no `{krate}` line"));
+    assert!(!line.contains("git ="), "`{krate}` still comes from git: {line}");
+    let tail = line.split("version = \"").nth(1).expect("a version");
     tail.split('"').next().unwrap().to_string()
 }
 
 #[test]
-fn the_facade_and_geometry_revisions_are_the_ones_the_core_pins() {
+fn the_facade_and_geometry_versions_are_the_ones_the_core_pins() {
     let ours =
         std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml")).unwrap();
     let core = std::fs::read_to_string(
@@ -25,7 +29,7 @@ fn the_facade_and_geometry_revisions_are_the_ones_the_core_pins() {
     )
     .expect("the core checkout beside this one");
     for krate in ["pvec-facade", "pvec-geometry"] {
-        let (mine, theirs) = (rev_of(&ours, krate), rev_of(&core, krate));
+        let (mine, theirs) = (version_of(&ours, krate), version_of(&core, krate));
         assert_eq!(
             mine, theirs,
             "`{krate}`: libviprs-tests/Cargo.toml pins {mine} but libviprs/Cargo.toml pins {theirs}; \
@@ -34,28 +38,28 @@ fn the_facade_and_geometry_revisions_are_the_ones_the_core_pins() {
     }
 }
 
-/// Every pvec crate this manifest names sits on one revision, so a bump that moves only the two the
-/// core check reads still fails here (libviprs-tests#381).
+/// Every registry pvec crate this manifest names sits on one version, so a bump that moves only the
+/// two the core check reads still fails here (libviprs-tests#381). `pvec-interchange` is not on
+/// crates.io and stays a git dev-dependency; its PVec dependencies go to the registry by [patch].
 #[test]
-fn every_pvec_crate_here_is_on_the_core_revision() {
+fn every_pvec_crate_here_is_on_the_core_version() {
     let ours =
         std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml")).unwrap();
     let core = std::fs::read_to_string(
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../libviprs/Cargo.toml"),
     )
     .expect("the core checkout beside this one");
-    let theirs = rev_of(&core, "pvec-facade");
+    let theirs = version_of(&core, "pvec-facade");
     for krate in [
-        "pvec-interchange",
         "pvec-facade",
         "pvec-geometry",
         "pvec-container",
         "pvec-capabilities",
     ] {
         assert_eq!(
-            rev_of(&ours, krate),
+            version_of(&ours, krate),
             theirs,
-            "`{krate}` is not on the core's pvec revision"
+            "`{krate}` is not on the core's pvec version"
         );
     }
 }

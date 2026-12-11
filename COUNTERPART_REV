@@ -411,7 +411,7 @@
 # Bumped to 8f72e055, libviprs main's tip when I checked: the core moved its pvec pin to 07b7a82f in
 # libviprs#1552, and the five pvec lines in Cargo.toml move with it (libviprs-tests#381).
 # Bumped to b39fa2aa, the tip of the libviprs 1578 L2 branch (stroke paint), the first core on pvec 1a9d972; the five pvec lines in Cargo.toml move with it (libviprs-tests#383). It is now on libviprs main as c3f0641a below.
-d1400a69131fd0775839b1a7af25c6ade23fcd21
+a60662ddb6ad475ededd7514d203cba5ea10255e
 # Bumped to c3f0641a, the merge of libviprs#1596 on libviprs main, which carries the 1578 L2 stroke paint work on pvec 1a9d972 (libviprs-tests#383).
 # Bumped to 31eef2b6, the merge of libviprs#1464 (libviprs#1093): the core pins pvec at the merge of pvec#260 (240fcd3d), and libviprs-tests#355 moves the pins here with it.
 # Bumped to 45868476, libviprs main after libviprs#1370 and #1470 merged: the core now lints the non-default jbig2 feature in ci.yml, and the hook line added for it here is red against any core without that cell (libviprs-tests#348).
@@ -426,3 +426,4 @@ d1400a69131fd0775839b1a7af25c6ade23fcd21
 # Re-pinned to 0e3de080, the merge of libviprs/libviprs#1603 on libviprs main (it carries #1604 and the pvec pins at e1a768b), so the pin is on main now (libviprs-tests#386).
 # Bumped to bc537a4b, the merge of libviprs#1657 on libviprs planviewer (the pvec pins stay at e1a768ba). The core's ci.yml gained the pvec-raster-thumbnail clippy cell and .gitattributes, which the hook mirror and the pinned-inert list now carry (libviprs-tests#386).
 # Bumped to d1400a69, the tip of libviprs/libviprs#1824 (libviprs#1823), which moves the core's PDFium pins to pdfium-8212. It descends from bc537a4b through libviprs main. It reaches libviprs main when that PR merges, so the pin stays reachable; the re-pin to the merge commit follows the merge (libviprs-tests#390).
+# Bumped to a60662dd, the tip of libviprs/libviprs#1828, stacked on #1826 and #1825 (part of libviprs#1819): the core takes the PVec crates from crates.io at =0.1.0, so the four pvec lines in Cargo.toml move to the registry with it (tests/pvec_raster_pins.rs now compares versions), and the core's dwg-acadsharp feature is gone into the unpublished libviprs-dwg-acadsharp crate, so its row leaves CORE_FEATURES_NOT_FORWARDED_HERE and the hook's lint line follows ci.yml. It reaches libviprs main when that stack merges, so the pin stays reachable.
