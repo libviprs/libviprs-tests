@@ -40,7 +40,7 @@ jobs:
       - run: cargo test --features packfile --test phase3_packfile --test builder_sink_packfile
       # The raster-into-PVec suites (libviprs-tests#305) are gated on the core's
       # `pvec-raster` feature, so the default run compiles them to nothing. The
-      # git dependencies they need are the PVec crates pinned in Cargo.toml.
+      # PVec crates they need come from crates.io at the version Cargo.toml pins.
       - run: cargo test --features pvec-raster --test pvec_raster_roundtrip --test pvec_raster_determinism --test pvec_raster_degraded --test pvec_raster_interchange
       # codec_e2e's JPEG XL, JPEG 2000, AVIF and SVG rows skip when the core
       # is built without the feature, and the default run above builds it
