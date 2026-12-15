@@ -149,6 +149,8 @@ have_rev() {
     local core="$1" rev="$2"
     cleangit -C "$core" cat-file -e "$rev^{commit}" 2>/dev/null && return 0
     cleangit -C "$core" fetch -q origin 2>/dev/null || true
+    cleangit -C "$core" cat-file -e "$rev^{commit}" 2>/dev/null && return 0
+    cleangit -C "$core" fetch -q origin "$rev" 2>/dev/null || true
     cleangit -C "$core" cat-file -e "$rev^{commit}" 2>/dev/null
 }
 
@@ -158,8 +160,6 @@ have_rev() {
 hook_mode() {
     local repo="$1" hookfile="$2"
     [ -f "$hookfile" ] || die "no hook file at $hookfile"
-    # First, so an unreachable MARS (or the override) is answered before any
-    # tree is worked out or shipped.
     preflight
 
     local top main ws tree sib_rev="" core=""
@@ -167,17 +167,12 @@ hook_mode() {
     main="$(cd "$top" && cd "$(dirname "$(cleangit rev-parse --git-common-dir)")" && pwd)"
     ws="$(dirname "$main")"
 
-    # The tree being checked. A commit checks what is staged; a push in
-    # compile-only mode (Red-tests:) checks the commit going out.
     if [ -n "${LIBVIPRS_HOOK_TREEISH:-}" ]; then
         tree="$(cleangit -C "$top" rev-parse "${LIBVIPRS_HOOK_TREEISH}^{tree}")"
     else
         tree="$(cd "$top" && git write-tree)"
     fi
 
-    # The core is a path dependency of the other two. Pin it the way CI does:
-    # the harness at COUNTERPART_REV, the bench at the same-named branch or
-    # main. Never whatever the sibling checkout happens to have checked out.
     case "$repo" in
         libviprs-tests)
             core="$ws/libviprs"
@@ -186,15 +181,9 @@ hook_mode() {
             ;;
         libviprs-bench)
             core="$ws/libviprs"
-            cleangit -C "$core" fetch -q origin 2>/dev/null || say "could not fetch the core, using what is here"
-            local branch
-            branch="$(cleangit -C "$top" symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
-            if [ -n "$branch" ] && sib_rev="$(cleangit -C "$core" rev-parse --verify --quiet "origin/$branch^{commit}")"; then
-                :
-            else
-                sib_rev="$(cleangit -C "$core" rev-parse --verify --quiet "origin/main^{commit}")" \
-                    || die "the core checkout at $core has no origin/main"
-            fi
+            sib_rev="$(cleangit -C "$top" show "$tree:.github/workflows/ci.yml" 2>/dev/null \
+                | sed -n 's/^[[:space:]]*LIBVIPRS_REV:[[:space:]]*\([0-9a-f]\{40\}\).*$/\1/p' | head -1)"
+            [ -n "$sib_rev" ] || die "LIBVIPRS_REV has no revision in .github/workflows/ci.yml of the tree being checked"
             ;;
         *) : ;;
     esac
@@ -205,12 +194,6 @@ hook_mode() {
 
     ensure_image
 
-    # One name per run: repo, worktree (its directory name plus a checksum of
-    # its path, so two checkouts called the same do not meet) and this pid. The
-    # source volumes are per worktree for the same reason, so runs from
-    # different worktrees of one repo go side by side. Two runs from the SAME
-    # worktree would still sync one tree over the other's build, so those wait
-    # for each other (libviprs-tests#317).
     local wt wtid b64 mounts name
     wt="$(basename "$top" | tr -c 'A-Za-z0-9_.\n-' '_')"
     wtid="$wt-$(printf %s "$top" | cksum | cut -d' ' -f1)"
@@ -220,16 +203,12 @@ hook_mode() {
     [ -n "$core" ] && mounts="$mounts -v viprs-hook-sib-$repo-$wtid:/w/libviprs"
 
     wait_for_worktree "viprs-hook-$repo-$wtid-"
-    # Label the volumes with this worktree's path, so `clean --stale` can tell a volume whose worktree has
-    # gone from one still in use (libviprs-tests#360). Creating a volume that exists is a no-op.
     local v
     for v in src-$repo-$wtid target-$repo-$wtid ${core:+sib-$repo-$wtid}; do
         mssh "docker volume create --label viprs.hook.path=$(printf '%q' "$top") --label viprs.hook.host=$(hostname) viprs-hook-$v >/dev/null" || true
     done
     say "running the $repo checks on MARS ($(printf '%.12s' "$tree"))"
     trap 'mssh "docker kill $name >/dev/null 2>&1" || true' INT TERM
-    # The driver below runs in the container: unpack, sync, run the hook file.
-    # It is single-quoted on purpose, nothing in it should expand here.
     # shellcheck disable=SC2016
     local driver='set -euo pipefail
 mkdir -p /new
