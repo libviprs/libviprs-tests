@@ -144,7 +144,6 @@ pinned_rev() {
         | { grep -v -E '^[[:space:]]*(#|$)' || true; } | head -1 | tr -d '[:space:]'
 }
 
-# Make sure REV exists in the core checkout, fetching once if it does not.
 have_rev() {
     local core="$1" rev="$2"
     cleangit -C "$core" cat-file -e "$rev^{commit}" 2>/dev/null && return 0
