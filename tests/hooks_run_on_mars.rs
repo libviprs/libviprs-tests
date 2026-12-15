@@ -404,7 +404,11 @@ fn the_bench_is_checked_against_the_libviprs_rev_its_ci_pins_not_main() {
 fn the_bench_is_refused_when_its_ci_pins_no_libviprs_rev() {
     let m = Mars::new();
     let bench = m.ws.repo("libviprs-bench");
-    stage(&bench, ".github/workflows/ci.yml", "env:\n  CARGO_TERM_COLOR: always\n");
+    stage(
+        &bench,
+        ".github/workflows/ci.yml",
+        "env:\n  CARGO_TERM_COLOR: always\n",
+    );
 
     let (ok, out) = m.commit_hook("libviprs-bench", &[]);
     assert!(!ok, "the hook passed without a pinned core:\n{out}");
