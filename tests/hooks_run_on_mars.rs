@@ -375,6 +375,46 @@ fn the_harness_is_checked_against_the_pinned_core_not_the_sibling_checkout() {
     );
 }
 
+#[test]
+fn the_bench_is_checked_against_the_libviprs_rev_its_ci_pins_not_main() {
+    let m = Mars::new();
+    let core = m.ws.repo("libviprs");
+    let pinned =
+        m.ws.commit("libviprs", "pinned core", &[("src/lib.rs", "pinned\n")]);
+    m.ws.commit("libviprs", "later core", &[("src/lib.rs", "later\n")]);
+    git(&core, &["update-ref", "refs/remotes/origin/main", "HEAD"]);
+
+    let bench = m.ws.repo("libviprs-bench");
+    stage(
+        &bench,
+        ".github/workflows/ci.yml",
+        &format!("env:\n  CARGO_TERM_COLOR: always\n  LIBVIPRS_REV: {pinned}\n"),
+    );
+
+    let (ok, out) = m.commit_hook("libviprs-bench", &[]);
+    assert!(ok, "{out}");
+    assert_eq!(
+        m.shipped_file(0, "libviprs/src/lib.rs"),
+        "pinned\n",
+        "the core on MARS is not the one LIBVIPRS_REV names"
+    );
+}
+
+#[test]
+fn the_bench_is_refused_when_its_ci_pins_no_libviprs_rev() {
+    let m = Mars::new();
+    let bench = m.ws.repo("libviprs-bench");
+    stage(&bench, ".github/workflows/ci.yml", "env:\n  CARGO_TERM_COLOR: always\n");
+
+    let (ok, out) = m.commit_hook("libviprs-bench", &[]);
+    assert!(!ok, "the hook passed without a pinned core:\n{out}");
+    assert!(
+        out.contains("LIBVIPRS_REV"),
+        "it did not name the missing pin:\n{out}"
+    );
+    assert_eq!(m.read("ssh.log").matches("docker run").count(), 0, "{out}");
+}
+
 /// The installer says which repos run on MARS, and it is these three.
 #[test]
 fn the_installer_names_the_repos_that_run_on_mars() {
