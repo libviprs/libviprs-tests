@@ -395,6 +395,12 @@ const MODULES: &[ModuleRow] = &[
          EngineBuilder::with_extension; embedding plumbing with nothing to run from a shell",
     ),
     row(
+        "wire",
+        Reach::NotApplicable,
+        "the job descriptor and tile batch types a distributed run exchanges; the CLI \
+         runs a pyramid in one process, so it has no use for them",
+    ),
+    row(
         "pixel",
         Reach::NotApplicable,
         "PixelFormat and SampleKind, the types every raster carries",
@@ -410,13 +416,6 @@ const MODULES: &[ModuleRow] = &[
 /// `OP_MAP.md` does not name and the CLI does not call, and why it needs no
 /// `viprs` surface.
 const FN_EXCLUSIONS: &[(&str, &str, &str)] = &[
-    (
-        "encode",
-        "encode_png_bilevel",
-        "writes a 1-bit PNG, the bit depth PVec's raster stream can store for a bilevel \
-         scan; no viprs command asks for one bit, and pngsave writes the depth of the \
-         image it was given",
-    ),
     (
         "analyze",
         "decode_analyze",
@@ -521,17 +520,6 @@ const CORE_FEATURES_NOT_IN_CLI: &[(&str, &str)] = &[
         "enables the PVec writer for the analytic DWG path; the CLI ships no analytic DWG \
          command yet, and its `pvec-raster` feature already covers the `.pvec` raster \
          commands through the facade directly",
-    ),
-    (
-        "pvec-convert",
-        "enables the DWG conversion API (pvec_convert) over the PVec writer and the \
-         acadrust provider; the CLI ships no analytic DWG command yet, so it has no use \
-         for it",
-    ),
-    (
-        "jbig2",
-        "JBIG2Decode for PDF image streams in the PVec PDF bake, kept off the core's \
-         default until its fuzz run is clean; the CLI has no PVec PDF import command",
     ),
     (
         "test-util",
@@ -934,14 +922,25 @@ fn calls_in(src: &str) -> BTreeSet<String> {
 /// The names in the CLI's `FEATURES` table, which is what `viprs features`
 /// prints (`("jxl", cfg!(feature = "jxl"))` rows).
 fn cli_listed_features(features_rs: &str) -> BTreeSet<String> {
-    features_rs
-        .lines()
-        .filter_map(|line| {
-            let rest = line.trim().strip_prefix("(\"")?;
-            let (name, tail) = rest.split_once('"')?;
-            tail.contains("cfg!(feature").then(|| name.to_string())
-        })
-        .collect()
+    let lines: Vec<&str> = features_rs.lines().map(str::trim).collect();
+    let mut names = BTreeSet::new();
+    for (i, line) in lines.iter().enumerate() {
+        let (name_line, cfg_line) = if *line == "(" {
+            (lines.get(i + 1), lines.get(i + 2))
+        } else {
+            (Some(line), Some(line))
+        };
+        let Some(rest) = name_line.and_then(|l| l.trim_start_matches('(').strip_prefix('"')) else {
+            continue;
+        };
+        let Some((name, _)) = rest.split_once('"') else {
+            continue;
+        };
+        if cfg_line.is_some_and(|l| l.contains("cfg!(feature")) {
+            names.insert(name.to_string());
+        }
+    }
+    names
 }
 
 // ---------------------------------------------------------------------------
