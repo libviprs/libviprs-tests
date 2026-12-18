@@ -84,18 +84,19 @@ const CODECS: &[Codec] = &[
 /// What `--features full` must turn on, in the order `viprs features`
 /// prints (alphabetical). Every capability-bearing feature except
 /// `pdfium-static`, which conflicts with the runtime-binding pdfium path.
-/// `dwg-acadsharp` stays in: it is experimental now, but `full` is what keeps the native
-/// lane compiling and running, and `dwg-acadrust` joined it as the default reader.
+/// `dwg-acadrust` is the default reader and rides along in `full`.
 const FULL: &[&str] = &[
     "avif",
     "dwg-acadrust",
-    "dwg-acadsharp",
     "jp2k",
     "jxl",
     "object-store-sink",
     "packfile",
     "pdfium",
+    "pvec-convert",
+    "pvec-export",
     "pvec-raster",
+    "pvec-raster-thumbnail",
     "s3",
     "svg",
     "tracing",
@@ -321,7 +322,11 @@ fn features_lists_exactly_the_default_build() {
     let bin = viprs_bin_for(true, &[]);
     // The CLI's `default` is `["pdfium", "pvec-raster", "dwg-acadrust"]` (acadrust is the
     // default DWG reader, libviprs-cli#140); this list follows it, in print order.
-    assert_lists_exactly(&bin, "default", &["dwg-acadrust", "pdfium", "pvec-raster"]);
+    assert_lists_exactly(
+        &bin,
+        "default",
+        &["dwg-acadrust", "pdfium", "pvec-convert", "pvec-raster"],
+    );
 }
 
 #[test]
