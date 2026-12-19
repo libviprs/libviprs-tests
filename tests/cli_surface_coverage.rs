@@ -1609,3 +1609,53 @@ fn control_the_readers_read_what_they_say() {
         "a bundle does not count, and pdfium-static is no alias"
     );
 }
+
+#[test]
+fn the_core_pin_is_the_core_the_cli_pins() {
+    if !cli_source_available() {
+        return;
+    }
+    let cli = load_cli();
+    let cli_core_rev = cli
+        .manifest
+        .lines()
+        .find(|l| l.trim_start().starts_with("libviprs = {"))
+        .and_then(|l| l.split("rev = \"").nth(1))
+        .and_then(|rest| rest.split('"').next())
+        .expect("the cli's Cargo.toml must pin libviprs by rev");
+    let pin = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("COUNTERPART_REV"));
+    let pinned = pin
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty() && !l.starts_with('#'))
+        .expect("COUNTERPART_REV must name a revision");
+    assert_eq!(
+        pinned, cli_core_rev,
+        "COUNTERPART_REV is not the libviprs rev the cli at CLI_COUNTERPART_REV builds against"
+    );
+}
+
+#[test]
+fn the_pvec_rows_name_what_the_cli_ships_today() {
+    for module in ["pvec", "pvec_convert"] {
+        let row = MODULES
+            .iter()
+            .find(|r| r.module == module)
+            .unwrap_or_else(|| panic!("MODULES has no row for `{module}`"));
+        assert_eq!(
+            row.reach,
+            Reach::Builtin("pvec"),
+            "module `{module}` is reached through `viprs pvec convert`, `viprs plot --format pvec` and `viprs pvec ids`"
+        );
+    }
+    let reasons = MODULES
+        .iter()
+        .map(|r| (r.module, r.why))
+        .chain(CORE_FEATURES_NOT_IN_CLI.iter().map(|&(f, why)| (f, why)));
+    for (name, why) in reasons {
+        assert!(
+            !why.contains("no analytic DWG") && !why.contains("git-only"),
+            "the row for `{name}` still carries a stale claim: {why}"
+        );
+    }
+}
