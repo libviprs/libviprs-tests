@@ -347,16 +347,16 @@ const MODULES: &[ModuleRow] = &[
     ),
     row(
         "pvec",
-        Reach::NotApplicable,
-        "the replaceable DWG provider traits (DwgProvider, EntityCursor, RawEntity) and \
-         the acadrust provider behind them; the analytic path has no viprs command yet, \
-         so there is nothing for a row to name",
+        Reach::Builtin("pvec"),
+        "the replaceable DWG provider traits (DwgProvider, EntityCursor, RawEntity), the \
+         acadrust provider behind them and the entity identity keys the writer stores, \
+         reached through `viprs pvec convert`, `viprs plot --format pvec` and `viprs vector`",
     ),
     row(
         "pvec_convert",
-        Reach::NotApplicable,
-        "the DWG conversion API over the PVec writer (gated by `pvec-convert`); the CLI \
-         ships no analytic DWG command yet, so there is nothing for a row to name",
+        Reach::Builtin("pvec"),
+        "the DWG conversion API over the PVec writer (gated by `pvec-convert`), reached \
+         through `viprs pvec convert` and `viprs plot --format pvec`",
     ),
     row(
         "raster_pvec",
@@ -494,6 +494,12 @@ const FN_EXCLUSIONS: &[(&str, &str, &str)] = &[
         "ppm_save",
         "the infallible twin of encode_ppm; ppmsave uses the CLI's own PNM encoder",
     ),
+    (
+        "convolution",
+        "try_conv_integer_unrouted",
+        "doc-hidden twin of try_conv that skips the fixed-point route; only the conv_fixed_row \
+         example and a bench test call it, and conv reaches the routed form",
+    ),
 ];
 
 /// `(feature, reason)`: a core capability feature the CLI does not forward.
@@ -505,21 +511,21 @@ const CORE_FEATURES_NOT_IN_CLI: &[(&str, &str)] = &[
     ),
     (
         "pvec-normalized",
-        "enables Normalized2DGeometry, the adapter over PVec's curve model, whose two \
-         PVec crates are git-only dependencies pinned by revision; the CLI ships no \
-         analytic DWG command and the core's own CI covers the adapter under the feature",
+        "enables Normalized2DGeometry, the adapter over PVec's curve model; the CLI \
+         gets it through `pvec-convert`, which implies it, rather than forwarding it \
+         on its own, and the core's own CI covers the adapter under the feature",
     ),
     (
         "pvec-spline",
-        "enables exact B-spline extraction from a provider's RawGeometry::Spline, whose \
-         one extra crate is a git-only dependency pinned by revision; the CLI ships no \
-         analytic DWG command and the core's own CI covers it under the feature",
+        "enables exact B-spline extraction from a provider's RawGeometry::Spline; the CLI \
+         gets it through `dwg-acadrust`, which implies it, rather than forwarding it on \
+         its own, and the core's own CI covers it under the feature",
     ),
     (
         "pvec-write",
-        "enables the PVec writer for the analytic DWG path; the CLI ships no analytic DWG \
-         command yet, and its `pvec-raster` feature already covers the `.pvec` raster \
-         commands through the facade directly",
+        "enables the PVec writer for the analytic DWG path; the CLI gets it through \
+         `pvec-convert`, which implies it, and drives it with `viprs pvec convert` and \
+         `viprs plot --format pvec`",
     ),
     (
         "test-util",
@@ -1608,4 +1614,54 @@ fn control_the_readers_read_what_they_say() {
         None,
         "a bundle does not count, and pdfium-static is no alias"
     );
+}
+
+#[test]
+fn the_core_pin_is_the_core_the_cli_pins() {
+    if !cli_source_available() {
+        return;
+    }
+    let cli = load_cli();
+    let cli_core_rev = cli
+        .manifest
+        .lines()
+        .find(|l| l.trim_start().starts_with("libviprs = {"))
+        .and_then(|l| l.split("rev = \"").nth(1))
+        .and_then(|rest| rest.split('"').next())
+        .expect("the cli's Cargo.toml must pin libviprs by rev");
+    let pin = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("COUNTERPART_REV"));
+    let pinned = pin
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty() && !l.starts_with('#'))
+        .expect("COUNTERPART_REV must name a revision");
+    assert_eq!(
+        pinned, cli_core_rev,
+        "COUNTERPART_REV is not the libviprs rev the cli at CLI_COUNTERPART_REV builds against"
+    );
+}
+
+#[test]
+fn the_pvec_rows_name_what_the_cli_ships_today() {
+    for module in ["pvec", "pvec_convert"] {
+        let row = MODULES
+            .iter()
+            .find(|r| r.module == module)
+            .unwrap_or_else(|| panic!("MODULES has no row for `{module}`"));
+        assert_eq!(
+            row.reach,
+            Reach::Builtin("pvec"),
+            "module `{module}` is reached through `viprs pvec convert` and `viprs plot --format pvec`"
+        );
+    }
+    let reasons = MODULES
+        .iter()
+        .map(|r| (r.module, r.why))
+        .chain(CORE_FEATURES_NOT_IN_CLI.iter().map(|&(f, why)| (f, why)));
+    for (name, why) in reasons {
+        assert!(
+            !why.contains("no analytic DWG") && !why.contains("git-only"),
+            "the row for `{name}` still carries a stale claim: {why}"
+        );
+    }
 }
