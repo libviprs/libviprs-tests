@@ -160,7 +160,7 @@
 # `pvec-raster` feature, which tests/cli_pvec_raster.rs builds the binary with.
 # Bumped to e67c97c1, libviprs-cli main after libviprs-cli#139 moved its core and pvec pins to the streaming writer.
 # Bumped to 1184676, libviprs-cli main after #143 (`--provider`, acadrust as the default DWG reader, libviprs-cli#140) and #144. Its core pin is 56fa40b0 and its pvec pins are afd2fe62, the same as COUNTERPART_REV below and Cargo.toml here (libviprs-tests#358).
-85faf2f8eef7e6207af5976cfa2dc411b4605012
+cc751b194b2d47a21ee5216fe27bdc5e400e04b2
 #
 # Bumped to 5a689b85, libviprs-cli main after #119 (`viprs vector`). The `vector` row in
 # cli_surface_coverage names that command now (libviprs-tests#295). It needs

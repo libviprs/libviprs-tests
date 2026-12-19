@@ -347,16 +347,17 @@ const MODULES: &[ModuleRow] = &[
     ),
     row(
         "pvec",
-        Reach::NotApplicable,
-        "the replaceable DWG provider traits (DwgProvider, EntityCursor, RawEntity) and \
-         the acadrust provider behind them; the analytic path has no viprs command yet, \
-         so there is nothing for a row to name",
+        Reach::Builtin("pvec"),
+        "the replaceable DWG provider traits (DwgProvider, EntityCursor, RawEntity), the \
+         acadrust provider behind them and the identity and id resolution the stable \
+         entity ids come from, reached through `viprs pvec convert`, `viprs plot --format \
+         pvec`, `viprs vector` and `viprs pvec ids`, `resolve` and `info`",
     ),
     row(
         "pvec_convert",
-        Reach::NotApplicable,
-        "the DWG conversion API over the PVec writer (gated by `pvec-convert`); the CLI \
-         ships no analytic DWG command yet, so there is nothing for a row to name",
+        Reach::Builtin("pvec"),
+        "the DWG conversion API over the PVec writer (gated by `pvec-convert`), reached \
+         through `viprs pvec convert` and `viprs plot --format pvec`",
     ),
     row(
         "raster_pvec",
@@ -494,6 +495,12 @@ const FN_EXCLUSIONS: &[(&str, &str, &str)] = &[
         "ppm_save",
         "the infallible twin of encode_ppm; ppmsave uses the CLI's own PNM encoder",
     ),
+    (
+        "convolution",
+        "try_conv_integer_unrouted",
+        "doc-hidden twin of try_conv that skips the fixed-point route, so a test can \
+         compare the two; conv reaches the routed form",
+    ),
 ];
 
 /// `(feature, reason)`: a core capability feature the CLI does not forward.
@@ -505,21 +512,21 @@ const CORE_FEATURES_NOT_IN_CLI: &[(&str, &str)] = &[
     ),
     (
         "pvec-normalized",
-        "enables Normalized2DGeometry, the adapter over PVec's curve model, whose two \
-         PVec crates are git-only dependencies pinned by revision; the CLI ships no \
-         analytic DWG command and the core's own CI covers the adapter under the feature",
+        "enables Normalized2DGeometry, the adapter over PVec's curve model; the CLI \
+         gets it through `pvec-convert`, which implies it, rather than forwarding it \
+         on its own, and the core's own CI covers the adapter under the feature",
     ),
     (
         "pvec-spline",
-        "enables exact B-spline extraction from a provider's RawGeometry::Spline, whose \
-         one extra crate is a git-only dependency pinned by revision; the CLI ships no \
-         analytic DWG command and the core's own CI covers it under the feature",
+        "enables exact B-spline extraction from a provider's RawGeometry::Spline; the CLI \
+         gets it through `dwg-acadrust`, which implies it, rather than forwarding it on \
+         its own, and the core's own CI covers it under the feature",
     ),
     (
         "pvec-write",
-        "enables the PVec writer for the analytic DWG path; the CLI ships no analytic DWG \
-         command yet, and its `pvec-raster` feature already covers the `.pvec` raster \
-         commands through the facade directly",
+        "enables the PVec writer for the analytic DWG path; the CLI gets it through \
+         `pvec-convert`, which implies it, and drives it with `viprs pvec convert` and \
+         `viprs plot --format pvec`",
     ),
     (
         "test-util",
