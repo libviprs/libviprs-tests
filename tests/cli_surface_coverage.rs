@@ -349,9 +349,8 @@ const MODULES: &[ModuleRow] = &[
         "pvec",
         Reach::Builtin("pvec"),
         "the replaceable DWG provider traits (DwgProvider, EntityCursor, RawEntity), the \
-         acadrust provider behind them and the identity and id resolution the stable \
-         entity ids come from, reached through `viprs pvec convert`, `viprs plot --format \
-         pvec`, `viprs vector` and `viprs pvec ids`, `resolve` and `info`",
+         acadrust provider behind them and the entity identity keys the writer stores, \
+         reached through `viprs pvec convert`, `viprs plot --format pvec` and `viprs vector`",
     ),
     row(
         "pvec_convert",
@@ -498,8 +497,8 @@ const FN_EXCLUSIONS: &[(&str, &str, &str)] = &[
     (
         "convolution",
         "try_conv_integer_unrouted",
-        "doc-hidden twin of try_conv that skips the fixed-point route, so a test can \
-         compare the two; conv reaches the routed form",
+        "doc-hidden twin of try_conv that skips the fixed-point route; only the conv_fixed_row \
+         example and a bench test call it, and conv reaches the routed form",
     ),
 ];
 
@@ -1652,7 +1651,7 @@ fn the_pvec_rows_name_what_the_cli_ships_today() {
         assert_eq!(
             row.reach,
             Reach::Builtin("pvec"),
-            "module `{module}` is reached through `viprs pvec convert`, `viprs plot --format pvec` and `viprs pvec ids`"
+            "module `{module}` is reached through `viprs pvec convert` and `viprs plot --format pvec`"
         );
     }
     let reasons = MODULES
