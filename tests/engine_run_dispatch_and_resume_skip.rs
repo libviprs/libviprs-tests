@@ -274,14 +274,9 @@ fn tile_files(root: &Path) -> Vec<PathBuf> {
     }
     walk(root, root, &mut out);
     out.retain(|p| {
-        !matches!(
-            p.file_name().and_then(|n| n.to_str()),
-            Some(".libviprs-job.json")
-                | Some(".libviprs-job.segments")
-                | Some(".libviprs-job.lock")
-                | Some(".libviprs-job.refs")
-                | Some("manifest.json")
-        )
+        !p.file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with(".libviprs-job") || n == "manifest.json")
     });
     out.sort();
     out

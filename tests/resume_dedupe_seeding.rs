@@ -135,16 +135,9 @@ fn list_files_relative(root: &Path) -> Vec<PathBuf> {
 /// the resume bookkeeping and `manifest.json` (whose `created_at` timestamp
 /// always differs — its semantic fields are compared separately).
 fn is_excluded(rel: &Path) -> bool {
-    matches!(
-        rel.file_name().and_then(|n| n.to_str()),
-        Some(".libviprs-job.json")
-            | Some(".libviprs-job.segments")
-            | Some(".libviprs-job.lock")
-            | Some("manifest.json")
-    ) || rel
-        .file_name()
-        .and_then(|n| n.to_str())
-        .is_some_and(|n| n.ends_with(".manifest.json"))
+    rel.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
+        n.starts_with(".libviprs-job") || n == "manifest.json" || n.ends_with(".manifest.json")
+    })
 }
 
 /// Byte-compare two output trees excluding bookkeeping + the manifest. Returns
@@ -314,6 +307,10 @@ fn resumed_dedupe_checksum_output_matches_uninterrupted() {
     );
 
     // --- assertions: resumed output == reference output ---
+    assert!(
+        std::fs::metadata(crash_base.join(".libviprs-job.refs")).is_ok_and(|m| m.len() > 0),
+        "the resumed dedupe run left no seed log (.libviprs-job.refs) behind"
+    );
     let diff = tile_tree_diff(&ref_base, &crash_base);
     assert!(
         diff.is_none(),
@@ -394,6 +391,10 @@ fn resumed_checksum_only_table_matches_uninterrupted() {
         checksum_table(&crash_manifest),
         checksum_table(&ref_manifest),
         "resumed checksum table was truncated relative to the reference (issue #272)"
+    );
+    assert!(
+        std::fs::metadata(crash_base.join(".libviprs-job.refs")).is_ok_and(|m| m.len() > 0),
+        "the resumed checksum run left no seed log (.libviprs-job.refs) behind"
     );
     let diff = tile_tree_diff(&ref_base, &crash_base);
     assert!(
