@@ -219,37 +219,7 @@ const INERT_IN_LIBVIPRS_TESTS: &[&str] = &["LICENSE"];
 /// another says read while this list can only say one of them. So a commit that
 /// adds or drops an `include_str!` on one of those paths has to move the pin in
 /// the same wave rather than after it.
-const INERT_IN_LIBVIPRS: &[&str] = &[
-    ".gitignore",
-    "LICENSE",
-    "docs/streaming-pdf-rotation.md",
-    // Added by the chroma-gate work. Nothing reads it: `encode_jpeg.rs`
-    // mentions it in two doc comments and no test pulls it in, so a push
-    // that changes only this file genuinely runs nothing that could fail.
-    //
-    // Its sibling `docs/pmtiles-benchmarks.md` used to be read through
-    // `include_str!` in `pmtiles_release_readiness.rs`, where cells held it
-    // to naming tests that exist and documenting every exported column;
-    // libviprs#1534 dropped that, so both pages are unguarded and inert now.
-    "docs/tile-codec-benchmarks.md",
-    // Added with the bump to core 48bdb1f1 (#291). These are the PVec spike and
-    // inventory notes: design write-ups and a recorded spike run, and no test
-    // pulls any of them in with `include_str!` or reads them off disk, so a push
-    // that changes only these runs nothing that could fail.
-    "docs/adr/pvec-streaming-strategy.md",
-    "docs/pvec-decode-inventory.md",
-    // Added with libviprs#1478: the drift check page. The include_str! scan finds no test that reads it.
-    "docs/pvec-drift-check.md",
-    // Added with the bump to core 88744ef7 (libviprs-tests#319): a design note and a
-    // provider comparison page. The include_str! scan finds no test that reads either, so a
-    // push that changes only these runs nothing that could fail.
-    "docs/adr/pvec-tiers-and-spool-rescope.md",
-    "docs/provider-differential.md",
-    "docs/spikes/bounded-memory.md",
-    "docs/spikes/bounded-memory/results-x64.txt",
-    "docs/spikes/bounded-memory/run.sh",
-    "docs/spikes/bounded-memory/spool_spike.rs",
-];
+const INERT_IN_LIBVIPRS: &[&str] = &[".gitignore", "LICENSE"];
 
 /// Paths that are inert in a core which has dropped their reader and read in one
 /// that has not, so the guard accepts either (libviprs-tests#376). The list
