@@ -7,7 +7,11 @@ fn read(path: PathBuf) -> String {
 fn lock_package_block(name: &str) -> Option<String> {
     read(Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.lock"))
         .split("[[package]]")
-        .find(|block| block.lines().any(|l| l.trim() == format!("name = \"{name}\"")))
+        .find(|block| {
+            block
+                .lines()
+                .any(|l| l.trim() == format!("name = \"{name}\""))
+        })
         .map(str::to_owned)
 }
 

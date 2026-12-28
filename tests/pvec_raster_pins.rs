@@ -15,7 +15,10 @@ fn version_of(manifest: &str, krate: &str) -> String {
         .lines()
         .find(|l| l.trim_start().starts_with(&format!("{krate} = {{")))
         .unwrap_or_else(|| panic!("no `{krate}` line"));
-    assert!(!line.contains("git ="), "`{krate}` still comes from git: {line}");
+    assert!(
+        !line.contains("git ="),
+        "`{krate}` still comes from git: {line}"
+    );
     let tail = line.split("version = \"").nth(1).expect("a version");
     tail.split('"').next().unwrap().to_string()
 }

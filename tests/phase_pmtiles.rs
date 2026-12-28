@@ -434,7 +434,7 @@ fn the_archive_addresses_tiles_at_the_coordinates_the_planner_named() {
          archive would be indistinguishable from a correct one"
     );
 
-    let reader = Reader::try_open(&archive).expect("open the archive as a raw PMTiles reader");
+    let reader = Reader::open(&archive).expect("open the archive as a raw PMTiles reader");
     let mut compared = 0usize;
     for coord in plan.tile_coords() {
         let rel = plan

@@ -29,7 +29,7 @@ fn the_export_extracts_to_the_same_tile_bytes_digest_equal_per_tile() {
     let path = dir.path().join("export.pmtiles");
     std::fs::write(&path, &archive).unwrap();
 
-    let reader = Reader::try_open(&path).expect("libviprs opens the export");
+    let reader = Reader::open(&path).expect("libviprs opens the export");
     let mut n = 0;
     for (z, x, y, planned) in pyramid.tiles() {
         let got = reader

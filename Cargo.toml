@@ -121,12 +121,12 @@ png = "0.18"
 # `tests/pmtiles_interop.rs`: an archive it writes has to extract to the tile bytes it was given,
 # and one libviprs writes has to read back the same way (libviprs/libviprs#1328). Pure Rust. It is
 # not on crates.io, so it stays a git dependency at the commit the published PVec crates came from
-# (0ccc6a1b), and the [patch] at the end of this file sends its PVec dependencies to the registry.
-pvec-interchange = { git = "https://github.com/libviprs/pvec", rev = "0ccc6a1ba16d36955a218119d0fa2983e0834ded" }
-pvec-facade = { package = "pvec-facade", version = "=0.2.0", features = ["unstable-stream"] }
-pvec-geometry = { version = "=0.2.0" }
-pvec-container = { version = "=0.2.0" }
-pvec-capabilities = { version = "=0.2.0" }
+# (59928238), and the [patch] at the end of this file sends its PVec dependencies to the registry.
+pvec-interchange = { git = "https://github.com/libviprs/pvec", rev = "59928238ce593c4fe40be352b5cac6d9bf279a87" }
+pvec-facade = { package = "pvec-facade", version = "=0.2.1", features = ["unstable-stream"] }
+pvec-geometry = { version = "=0.2.1" }
+pvec-container = { version = "=0.2.1" }
+pvec-capabilities = { version = "=0.2.1" }
 serde_json = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
@@ -177,9 +177,9 @@ name = "cli_pvec_raster"
 required-features = ["pvec-raster"]
 
 [patch."https://github.com/libviprs/pvec"]
-pvec-capabilities = { version = "=0.2.0" }
-pvec-components = { version = "=0.2.0" }
-pvec-container = { version = "=0.2.0" }
-pvec-entity = { version = "=0.2.0" }
-pvec-geometry = { version = "=0.2.0" }
-pvec-numeric = { version = "=0.2.0" }
+pvec-capabilities = { version = "=0.2.1" }
+pvec-components = { version = "=0.2.1" }
+pvec-container = { version = "=0.2.1" }
+pvec-entity = { version = "=0.2.1" }
+pvec-geometry = { version = "=0.2.1" }
+pvec-numeric = { version = "=0.2.1" }
