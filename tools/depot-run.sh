@@ -115,6 +115,7 @@ run_passenger() {
     ) || rc=$?
     if [ "$rc" -ne 0 ]; then
         say "the passenger ended with status $rc, so the check did not pass."
+        say "if the depot said it waited longer than its queue timeout, it never started: LIBVIPRS_HOOKS_WAIT is that wait in seconds (now $WAIT), so LIBVIPRS_HOOKS_WAIT=3600 waits an hour."
     fi
     return "$rc"
 }
