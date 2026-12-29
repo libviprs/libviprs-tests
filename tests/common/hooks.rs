@@ -80,13 +80,7 @@ echo "STUB-GIT_QUARANTINE_PATH=${GIT_QUARANTINE_PATH-unset}"
 echo "STUB-ARGS=$*"
 "#;
 
-/// A stand-in for `tools/mars-run.sh`, for the guards that are about the hook's
-/// decisions rather than about shipping anything to MARS. The hook runs the
-/// suite on MARS through that script, so what the suite would have been given
-/// is read off the environment the hook hands it, which is the same contract
-/// the real one uses: the two trees in `LIBVIPRS_DIR` and `LIBVIPRS_TESTS_DIR`.
-/// The suite script that would run is the pushed harness tree's own.
-pub const STUB_MARS_RUN: &str = r#"#!/bin/sh
+pub const STUB_DEPOT_RUN: &str = r#"#!/bin/sh
 case "$1" in
   gate) shift ;;
   hook) echo "STUB-RAN-THE-HOOK=$2 tree=${LIBVIPRS_HOOK_TREEISH-unset}"; exit 0 ;;
@@ -101,6 +95,37 @@ echo "STUB-GIT_INDEX_FILE=${GIT_INDEX_FILE-unset}"
 echo "STUB-GIT_PREFIX=${GIT_PREFIX-unset}"
 echo "STUB-GIT_QUARANTINE_PATH=${GIT_QUARANTINE_PATH-unset}"
 echo "STUB-ARGS=$*"
+"#;
+
+pub const FAKE_BUSFACTORY: &str = r#"#!/bin/sh
+echo "busfactory $*" >> "$FAKE_DIR/busfactory.log"
+[ "$1" = depot ] || exit 0
+shift
+case "$1" in
+  status)
+    if [ "$FAKE_DEPOT_MODE" = down ]; then
+      echo "depot: cannot reach the coordinator: error sending request [coordinator_unavailable]" >&2
+      exit 1
+    fi
+    exit 0 ;;
+  run)
+    if ! git rev-parse --git-dir >/dev/null 2>&1; then
+      echo "depot: git cannot read the worktree [luggage_invalid]" >&2
+      exit 1
+    fi
+    n=$(ls "$FAKE_DIR" | grep -c '^run-.*\.argv$')
+    printf '%s\0' "$@" > "$FAKE_DIR/run-$n.argv"
+    pwd > "$FAKE_DIR/run-$n.cwd"
+    case "$*" in
+      *depot-suite.sh*) echo "$*" > "$FAKE_DIR/gate.cmd" ;;
+    esac
+    mkdir -p "$FAKE_DIR/luggage-$n"
+    git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf - | tar -xf - -C "$FAKE_DIR/luggage-$n"
+    rc=0
+    [ -z "$FAKE_DEPOT_RUN_RC" ] || rc=$FAKE_DEPOT_RUN_RC
+    exit $rc ;;
+  *) exit 0 ;;
+esac
 "#;
 
 /// One `STUB-<name>=` line out of what a push printed.
@@ -156,9 +181,9 @@ impl Workspace {
             .expect("create the stand-in tools directory");
         for rel in [
             "tools/install-hooks.sh",
-            "tools/mars-run.sh",
+            "tools/depot-run.sh",
+            "tools/depot-suite.sh",
             "tools/gate-scope.sh",
-            "tools/Dockerfile.hooks",
             PRE_PUSH_HOOK,
         ] {
             let to = tests_root.join(rel);
@@ -175,9 +200,9 @@ impl Workspace {
         // The acadsharp-rs-tests suite has its own gate script, and a push from
         // acadsharp-rs or acadrust runs it with the pushed tree in its slot.
         // The stub reports its arguments, which is how the slot is read back.
-        let mars_stub = tests_root.join("tools/stub-mars-run.sh");
-        std::fs::write(&mars_stub, STUB_MARS_RUN).expect("write the stub mars-run.sh");
-        make_executable(&mars_stub);
+        let depot_stub = tests_root.join("tools/stub-depot-run.sh");
+        std::fs::write(&depot_stub, STUB_DEPOT_RUN).expect("write the stub depot-run.sh");
+        make_executable(&depot_stub);
 
         let suite_stub = root.join("acadsharp-rs-tests/tools/run-tests.sh");
         std::fs::create_dir_all(suite_stub.parent().expect("suite tools dir"))
@@ -383,13 +408,11 @@ impl<'a> Push<'a> {
         ] {
             cmd.env_remove(leaked);
         }
-        // The hook runs the suite for these two repos on MARS. Stand in for
-        // MARS, so what is under test is the hook's decision.
         cmd.env(
-            "LIBVIPRS_HOOKS_MARS_RUN",
+            "LIBVIPRS_HOOKS_DEPOT_RUN",
             self.ws
                 .repo("libviprs-tests")
-                .join("tools/stub-mars-run.sh"),
+                .join("tools/stub-depot-run.sh"),
         );
         if self.force_all {
             cmd.env("LIBVIPRS_PREPUSH_ALL", "1");

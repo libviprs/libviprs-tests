@@ -159,6 +159,26 @@ entry for each.
 ./tools/install-hooks.sh
 ```
 
+**Where they run.** For libviprs, libviprs-tests and libviprs-bench both hooks run as
+`busfactory depot run` passengers on the amd64 buses (that is MARS today), and nothing
+runs cargo, clippy, docker or ssh on the machine that is committing. `tools/depot-run.sh`
+is the one place that knows how. It builds a throw-away git directory that holds only the
+tree being checked, taken from git and not from the working tree (the staged tree for
+pre-commit, the commit being pushed for the red-tests half, the tracked files of each
+checkout for the suite), and starts the depot from inside it, so a tracked file the ignore
+rules cover still rides and an untracked scratch file never does. The core comes along at the
+revision the check pairs it with: `COUNTERPART_REV` for a harness commit, `LIBVIPRS_REV` for
+the bench, `origin/main` of the harness for a core push. Each lane has its own depot cache
+key per worktree, so two lanes never wait for each other's build cache, and
+`tools/depot-run.sh clean` drops the keys of the worktree it runs in. The depot queue replaces
+the old slot counting. If `busfactory` is missing or the depot does not answer, the hook fails
+and says so, and it never falls back to running anything here.
+
+What the depot cannot do for these hooks yet is tracked in spdrman/busfactory#879: a passenger
+has no docker, so the suite runs as plain cargo from `tools/depot-suite.sh` instead of building
+the Dockerfile image (the pdfium library is fetched at the digest the Dockerfile pins), and a
+git-ignored file never reaches a passenger (spdrman/busfactory#876).
+
 **Pre-commit** (runs on every `git commit`):
 - `cargo fmt -- --check` — rejects unformatted code
 - Every `cargo clippy` pass that repo's `ci.yml` runs, feature matrix
@@ -179,9 +199,13 @@ push can reach the suite):
   can name (libviprs/). Re-run `install-hooks.sh` only when the
   workspace layout moves. A harness push runs the hook out of the tree it is
   pushing, so a change to the hook is gated by the changed hook.
-- Runs the Docker test suite via `run-tests.sh`, against the working tree being
+- Runs the suite as one depot passenger (`tools/depot-run.sh gate`, which hands the
+  passenger `tools/depot-suite.sh`), against the tracked files of the tree being
   pushed. A linked worktree gates on its own branch, not on the main checkout
-  (libviprs/).
+  (libviprs/). The paths the push changes go through `tools/gate-scope.sh` first, so a
+  push runs its own tests and the plan is printed before anything runs; a `Tests:` trailer
+  adds targets, and a tip with a `Red-tests:` trailer runs the compile-and-lint half
+  instead, as one passenger.
 - libviprs-cli does not get it. `run-tests.sh` wires two trees and the
   `Dockerfile` copies two, so a cli push would build an image the cli is not in
   and come back with a verdict independent of the commits going out
@@ -200,10 +224,11 @@ push can reach the suite):
   this rather than `--no-verify` when you do not trust a skip decision: it is
   the difference between overriding the filter and turning the gate off.
 
-Before pushing, `./tools/run-tests.sh --plan` answers "which trees, which
-revisions, what budget" in a second without touching Docker.
+`./tools/run-tests.sh --plan` answers "which trees, which revisions, what budget" in a
+second without touching Docker. `run-tests.sh` is the local Docker route and the hooks
+do not use it.
 
-The container budget is three environment variables, all read by
+The container budget of that route is three environment variables, all read by
 `run-tests.sh` (see its `--help`):
 
 | Variable | What it does |
@@ -391,6 +416,8 @@ libviprs-tests/
 ├── README.md
 ├── tools/
 │   ├── hooks/pre-push
+│   ├── depot-run.sh
+│   ├── depot-suite.sh
 │   ├── install-hooks.sh
 │   └── run-tests.sh
 ├── .github/

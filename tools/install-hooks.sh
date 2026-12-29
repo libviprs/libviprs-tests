@@ -13,8 +13,8 @@ set -euo pipefail
 #               step in those jobs, except the ones `exempt_steps` names with a
 #               reason. So a clean pre-commit means those jobs will be clean.
 #
-#   pre-push    the TEST HALF: tools/run-tests.sh, in the repos that suite
-#               actually holds (`has_suite_slot`, libviprs/libviprs#691). The
+#   pre-push    the TEST HALF: tools/depot-suite.sh in a depot passenger, in the
+#               repos that suite actually holds (`has_suite_slot`, libviprs/libviprs#691). The
 #               acadsharp-rs-tests suite has a gate of its own, and the
 #               acadsharp-rs and acadrust pushes run it with their tree in
 #               their slot (acadsharp-rs-tests#26).
@@ -23,28 +23,6 @@ set -euo pipefail
 #               the two lists every job in a repo's workflow is accounted for,
 #               and tests/install_hooks_mirror_ci.rs goes red on a job that is
 #               in neither, so a new CI job cannot slip past unnoticed.
-#
-# WHERE THEY RUN (libviprs-tests#311)
-#
-#   For libviprs, libviprs-tests and libviprs-bench (`mars_repo` below) both
-#   hooks run on MARS through tools/mars-run.sh, and nothing runs cargo, clippy
-#   or docker on the machine that is committing. pre-commit ships the STAGED
-#   tree (not the working tree, so no untracked file and no case-insensitive
-#   bind mount) and runs the generated checks in a toolchain container there;
-#   pre-push ships the trees and runs tools/run-tests.sh there. If MARS can't be
-#   reached the hook fails and names LIBVIPRS_HOOKS_SKIP_MARS=1, which skips
-#   loudly. It never falls back to running here.
-#
-#   Test-first commits: pre-commit runs no tests, so a red commit that compiles
-#   passes it. pre-push runs the suite unless the tip commit carries a
-#   `Red-tests: <issue>` trailer (in the last paragraph), then only the
-#   compile-and-lint half. Only the
-#   tip counts, so the fix on top brings the full suite back. --no-verify is
-#   not part of normal work.
-#
-#   Repos not on that list are untouched: libviprs-cli is another change's, and
-#   the doc site, the dependency inputs and the forks need node, ruff and pytest
-#   which the MARS toolchain image does not carry.
 #
 # WHY THE SPLIT FALLS WHERE IT DOES
 #
@@ -464,13 +442,7 @@ has_suite_slot() {
     esac
 }
 
-# Which repos run their hooks on MARS (libviprs-tests#311). Their pre-commit
-# hook ships the staged tree to MARS and runs the generated checks there, and
-# their pre-push hook runs the suite there. Nothing runs cargo or docker on the
-# machine that is committing. The rest are left as they were: libviprs-cli is
-# another change's, and the doc site, the dependency inputs and the forks need
-# node, ruff and pytest, which the MARS toolchain image does not carry.
-mars_repo() {
+depot_repo() {
     case "$1" in
         libviprs|libviprs-tests|libviprs-bench) return 0 ;;
         *)                                      return 1 ;;
@@ -514,10 +486,10 @@ describe() {
         else
             printf 'prepush\t%s\tno\n' "$repo"
         fi
-        if mars_repo "$repo"; then
-            printf 'mars\t%s\tyes\n' "$repo"
+        if depot_repo "$repo"; then
+            printf 'depot\t%s\tyes\n' "$repo"
         else
-            printf 'mars\t%s\tno\n' "$repo"
+            printf 'depot\t%s\tno\n' "$repo"
         fi
     done
 }
@@ -569,31 +541,22 @@ set -euo pipefail
 #   git commit --no-verify
 
 HEAD
-        if mars_repo "$repo_name"; then
-            cat << MARSHEAD
-# This hook runs on MARS, not here (libviprs-tests#311). The first time through
-# it hands itself and the staged tree to tools/mars-run.sh, which runs this very
-# file inside the toolchain container there with LIBVIPRS_ON_MARS=1, so the
-# commands below are the same ones on both sides and nothing here runs cargo.
-# If MARS is down: LIBVIPRS_HOOKS_SKIP_MARS=1 git commit ... skips it, loudly.
-# Never --no-verify for that. A test-first commit that is meant to be red needs
-# nothing special here: this hook runs no tests, only format and lint.
-if [ "\${LIBVIPRS_ON_MARS:-}" != 1 ]; then
-    MARS_RUN="$SCRIPT_DIR/mars-run.sh"
-    TREE_RUNNER="\$(git rev-parse --show-toplevel)/tools/mars-run.sh"
-    if [ -x "\$TREE_RUNNER" ]; then MARS_RUN="\$TREE_RUNNER"; fi
-    # The seam the guards use to stand in for MARS. Not a way to run locally:
-    # the runner it names is what decides where anything runs.
-    if [ -n "\${LIBVIPRS_HOOKS_MARS_RUN:-}" ]; then MARS_RUN="\$LIBVIPRS_HOOKS_MARS_RUN"; fi
-    if [ ! -x "\$MARS_RUN" ]; then
-        echo "pre-commit: no executable mars-run.sh at \$MARS_RUN" >&2
+        if depot_repo "$repo_name"; then
+            cat << DEPOTHEAD
+if [ "\${LIBVIPRS_IN_DEPOT:-}" != 1 ]; then
+    DEPOT_RUN="$SCRIPT_DIR/depot-run.sh"
+    TREE_RUNNER="\$(git rev-parse --show-toplevel)/tools/depot-run.sh"
+    if [ -x "\$TREE_RUNNER" ]; then DEPOT_RUN="\$TREE_RUNNER"; fi
+    if [ -n "\${LIBVIPRS_HOOKS_DEPOT_RUN:-}" ]; then DEPOT_RUN="\$LIBVIPRS_HOOKS_DEPOT_RUN"; fi
+    if [ ! -x "\$DEPOT_RUN" ]; then
+        echo "pre-commit: no executable depot-run.sh at \$DEPOT_RUN" >&2
         echo "Re-run libviprs-tests/tools/install-hooks.sh, or restore that checkout." >&2
         exit 1
     fi
-    exec "\$MARS_RUN" hook $repo_name "\$0"
+    exec "\$DEPOT_RUN" hook $repo_name "\$0"
 fi
 
-MARSHEAD
+DEPOTHEAD
         fi
         cat << HEAD2
 echo "Running pre-commit checks (the lint half of CI)..."

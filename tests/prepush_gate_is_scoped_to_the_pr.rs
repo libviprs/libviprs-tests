@@ -45,6 +45,7 @@ fn encode(plan: &str) -> String {
 struct Container {
     _dir: tempfile::TempDir,
     root: PathBuf,
+    keep_target: bool,
 }
 
 impl Container {
@@ -67,7 +68,11 @@ impl Container {
             &root.join("libviprs-tests/tools/run_ported_cells.sh"),
             &recorder("ported"),
         );
-        Container { _dir: dir, root }
+        Container {
+            _dir: dir,
+            root,
+            keep_target: false,
+        }
     }
 
     /// Run the scoped suite on `plan`. Returns the exit status, everything it
@@ -86,7 +91,11 @@ impl Container {
             )
             .env("LIBVIPRS_SCOPE_CORE_DIR", self.root.join("libviprs"))
             .env("LIBVIPRS_SCOPE_TESTS_DIR", self.root.join("libviprs-tests"))
-            .env_remove("LIBVIPRS_GATE_SCOPE");
+            .env_remove("LIBVIPRS_GATE_SCOPE")
+            .env_remove("LIBVIPRS_SCOPE_KEEP_TARGET");
+        if self.keep_target {
+            cmd.env("LIBVIPRS_SCOPE_KEEP_TARGET", "1");
+        }
         if let Some(scope) = scope {
             cmd.env("LIBVIPRS_GATE_SCOPE", scope);
         }
@@ -146,6 +155,25 @@ libviprs-tests ported
     assert_eq!(
         calls, expected,
         "the container ran something other than the plan:\n{out}"
+    );
+}
+
+#[test]
+fn the_scoped_container_keeps_the_target_when_the_depot_owns_it() {
+    let mut c = Container::new();
+    c.keep_target = true;
+    let (ok, out, calls) = c.run(Some(&encode("core|test|x\ntests|test|z\n")));
+    assert!(ok, "{out}");
+
+    let expected = "\
+libviprs cargo test --features pdfium --no-run --test x
+libviprs cargo test --features pdfium --test x
+libviprs-tests cargo test --features pdfium --no-run --test z
+libviprs-tests cargo test --features pdfium --test z
+";
+    assert_eq!(
+        calls, expected,
+        "the cleaned target is the depot's cache:\n{out}"
     );
 }
 
@@ -238,7 +266,7 @@ fn run_tests_takes_a_scope_and_shows_it_in_the_plan() {
 // `gate-scope.sh` is pure: the pushed repo, the changed paths, the two trees
 // the gate is about to ship and the tip commit messages go in, and either
 // `FULL|<why>` or a plan comes out. The trees are real git trees in stand-in
-// repositories, because that is what `mars-run.sh` hands it.
+// repositories, because that is what `depot-run.sh` hands it.
 
 use std::collections::BTreeSet;
 
@@ -725,7 +753,7 @@ fn every_scoped_run_carries_the_always_on_guards_and_the_lint_half() {
         &with(
             TESTS_BASE,
             &[
-                ("tests/hooks_run_on_mars.rs", ""),
+                ("tests/hooks_run_in_depot.rs", ""),
                 ("tests/prepush_gate_cost_controls.rs", ""),
                 ("tests/prepush_gate_tests_the_pushed_tree.rs", ""),
             ],
@@ -735,7 +763,7 @@ fn every_scoped_run_carries_the_always_on_guards_and_the_lint_half() {
     );
     let lines = s.lines();
     for guard in [
-        "hooks_run_on_mars",
+        "hooks_run_in_depot",
         "prepush_gate_cost_controls",
         "prepush_gate_tests_the_pushed_tree",
         "install_hooks_mirror_ci",
@@ -950,52 +978,30 @@ fn a_fixture_read_by_one_test_selects_that_test() {
 }
 
 // ===========================================================================
-// The hook and mars-run.sh: where the trees come from, and what is never skipped
+// The hook and depot-run.sh: where the trees come from, and what is never skipped
 // ===========================================================================
 
-/// A stand-in `ssh`. Same contract as the one in `hooks_run_on_mars`: it
-/// answers the preflight probes, keeps the tar and the command of every run on
-/// MARS, and records the gate command.
-const FAKE_SSH: &str = r#"#!/bin/sh
-for last; do :; done
-echo "$last" >> "$FAKE_DIR/ssh.log"
-case "$last" in
-  *"docker info"*) exit 0 ;;
-  *"docker image inspect"*) exit 0 ;;
-  *"docker ps"*) exit 0 ;;
-  *"docker run --rm -i --name viprs-hook-"*)
-    n=$(ls "$FAKE_DIR" | grep -c '^shipped-')
-    cat > "$FAKE_DIR/shipped-$n.tar"
-    echo "$last" > "$FAKE_DIR/run-$n.cmd"
-    exit 0 ;;
-  *"tar -xi -f - -C"*)
-    n=$(ls "$FAKE_DIR" | grep -c '^shipped-')
-    cat > "$FAKE_DIR/shipped-$n.tar"
-    exit 0 ;;
-  *"run-tests.sh"*)
-    echo "$last" > "$FAKE_DIR/gate.cmd"
-    exit 0 ;;
-  *) exit 0 ;;
-esac
-"#;
-
-struct FakeMars {
+struct FakeDepot {
     ws: Workspace,
     dir: PathBuf,
 }
 
-impl FakeMars {
-    fn new() -> FakeMars {
+impl FakeDepot {
+    fn new() -> FakeDepot {
         let ws = Workspace::new();
-        let dir = ws.root.join("fake-mars");
+        let dir = ws.root.join("fake-depot");
         let bin = dir.join("bin");
         std::fs::create_dir_all(&bin).expect("create the stand-in bin dir");
-        write_exec(&bin.join("ssh"), FAKE_SSH);
-        FakeMars { ws, dir }
+        write_exec(&bin.join("busfactory"), common::hooks::FAKE_BUSFACTORY);
+        write_exec(
+            &bin.join("ssh"),
+            "#!/bin/sh\necho ssh >> \"$FAKE_DIR/host.log\"\nexit 0\n",
+        );
+        FakeDepot { ws, dir }
     }
 
     /// A push of `repo` from its main checkout through the installed shim and
-    /// the real `mars-run.sh`.
+    /// the real `depot-run.sh`.
     fn push(&self, repo: &str, before: &str, after: &str, env: &[(&str, &str)]) -> (bool, String) {
         let root = self.ws.repo(repo);
         let mut cmd = Command::new("bash");
@@ -1012,9 +1018,9 @@ impl FakeMars {
                 ),
             )
             .env("FAKE_DIR", &self.dir)
-            .env_remove("LIBVIPRS_ON_MARS")
+            .env_remove("LIBVIPRS_IN_DEPOT")
             .env_remove("LIBVIPRS_HOOKS_SKIP_MARS")
-            .env_remove("LIBVIPRS_HOOKS_MARS_RUN")
+            .env_remove("LIBVIPRS_HOOKS_DEPOT_RUN")
             .env_remove("LIBVIPRS_PREPUSH_ALL")
             .env_remove("LIBVIPRS_GATE_SCOPE_CAP")
             .env_remove("GIT_SSH_COMMAND")
@@ -1052,10 +1058,10 @@ impl FakeMars {
     fn scope_of_the_gate(&self) -> Option<String> {
         let gate = self.read("gate.cmd");
         assert!(
-            gate.contains("tools/run-tests.sh"),
+            gate.contains("depot-suite.sh"),
             "the suite never ran:\n{gate}"
         );
-        let (_, after) = gate.split_once("--scope")?;
+        let (_, after) = gate.split_once("LIBVIPRS_GATE_SCOPE=")?;
         let b64: String = after
             .chars()
             .skip_while(|c| !c.is_ascii_alphanumeric())
@@ -1083,7 +1089,7 @@ impl FakeMars {
 /// reads the core its COUNTERPART_REV pins, not the sibling checkout.
 #[test]
 fn a_core_push_greps_the_harness_at_origin_main_and_a_harness_push_greps_the_pinned_core() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let tests = m.ws.repo("libviprs-tests");
 
     // The harness at origin/main has a test naming the module. The sibling
@@ -1178,7 +1184,7 @@ fn a_core_push_greps_the_harness_at_origin_main_and_a_harness_push_greps_the_pin
 /// The existing override keeps its meaning, and it only ever means more.
 #[test]
 fn prepush_all_still_runs_the_full_suite() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let before = m.ws.commit(
         "libviprs",
         "base",
@@ -1227,7 +1233,7 @@ fn prepush_all_still_runs_the_full_suite() {
 /// is the full suite.
 #[test]
 fn an_unknown_merge_base_runs_the_full_suite() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let after = m.ws.commit(
         "libviprs",
         "a new branch with nothing to compare against",
@@ -1251,7 +1257,7 @@ fn an_unknown_merge_base_runs_the_full_suite() {
 /// one list. The guards ride in the plan.
 #[test]
 fn the_lint_half_runs_after_a_scoped_suite_through_the_pre_commit_hook() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let before = m.ws.commit(
         "libviprs",
         "base",
@@ -1271,8 +1277,8 @@ fn the_lint_half_runs_after_a_scoped_suite_through_the_pre_commit_hook() {
         .unwrap_or_else(|| panic!("not scoped:\n{out}"));
     assert!(plan.contains("core|test|miri_ignore_convention"), "{plan}");
     assert!(
-        m.read("ssh.log").contains("viprs-hook-libviprs"),
-        "the lint half did not run on MARS:\n{out}"
+        m.read("busfactory.log").contains("viprs-hook-libviprs"),
+        "the lint half did not run in the depot:\n{out}"
     );
 
     // A full run has no lint line to honour, and the suite's own verdict is
@@ -1281,7 +1287,7 @@ fn the_lint_half_runs_after_a_scoped_suite_through_the_pre_commit_hook() {
         m.ws.commit("libviprs", "base 2", &[("Cargo.toml", "# a\n")]);
     let after =
         m.ws.commit("libviprs", "change 2", &[("Cargo.toml", "# b\n")]);
-    let _ = std::fs::remove_file(m.dir.join("ssh.log"));
+    let _ = std::fs::remove_file(m.dir.join("busfactory.log"));
     let _ = std::fs::remove_file(m.dir.join("gate.cmd"));
     let (ok, out) = m.push("libviprs", &before, &after, &[]);
     assert!(ok, "{out}");
@@ -1290,16 +1296,16 @@ fn the_lint_half_runs_after_a_scoped_suite_through_the_pre_commit_hook() {
         "a Cargo.toml change was scoped:\n{out}"
     );
     assert!(
-        !m.read("ssh.log").contains("viprs-hook-libviprs"),
+        !m.read("busfactory.log").contains("viprs-hook-libviprs"),
         "a full run linted as well:\n{out}"
     );
 }
 
 /// A `Tests:` name that is not in the tree refuses the push through the hook
-/// too, and nothing runs on MARS for it.
+/// too, and nothing runs in the depot for it.
 #[test]
 fn a_push_naming_a_missing_target_in_tests_is_refused() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let before = m.ws.commit(
         "libviprs",
         "base",
@@ -1367,7 +1373,7 @@ fn a_tests_trailer_glob_is_refused() {
 /// With no base to compare against there is no list, and the full suite runs.
 #[test]
 fn an_inherited_scope_list_does_not_narrow_an_unknown_base_push() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let after = m.ws.commit(
         "libviprs",
         "a new branch with nothing to compare against",
@@ -1402,7 +1408,7 @@ fn an_inherited_scope_list_does_not_narrow_an_unknown_base_push() {
 /// push to a file and never see the one that went away.
 #[test]
 fn a_renamed_test_file_counts_its_old_name_too() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let body = "#[test] fn t() { assert!(true); }\n// enough text to be a rename\n";
     let before = m.ws.commit(
         "libviprs",
@@ -1429,7 +1435,7 @@ fn a_renamed_test_file_counts_its_old_name_too() {
 /// If the selector itself falls over, the answer is the whole suite.
 #[test]
 fn a_selector_that_crashes_runs_the_full_suite() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     write_exec(
         &m.ws.repo("libviprs-tests").join("tools/gate-scope.sh"),
         "#!/bin/sh\necho boom >&2\nexit 1\n",
@@ -1460,7 +1466,7 @@ fn a_selector_that_crashes_runs_the_full_suite() {
 /// The tree under test: a base commit with a module and a test naming it,
 /// and `origin/main` moved on by a manifest change that is not on the branch.
 /// Returns the stand-in and the branch tip the remote already has.
-fn branch_with_main_ahead(m: &FakeMars) -> String {
+fn branch_with_main_ahead(m: &FakeDepot) -> String {
     let repo = m.ws.repo("libviprs");
     m.ws.commit(
         "libviprs",
@@ -1485,7 +1491,7 @@ fn branch_with_main_ahead(m: &FakeMars) -> String {
     m.ws.commit("libviprs", "work on the PR", &[("src/foo.rs", "// b\n")])
 }
 
-fn merge_main(m: &FakeMars) -> String {
+fn merge_main(m: &FakeDepot) -> String {
     let repo = m.ws.repo("libviprs");
     git(
         &repo,
@@ -1509,7 +1515,7 @@ fn merge_main(m: &FakeMars) -> String {
 /// is on main only must not make the push the full suite.
 #[test]
 fn a_main_merge_does_not_make_mains_changes_the_prs() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let remote_tip = branch_with_main_ahead(&m);
     merge_main(&m);
     let tip =
@@ -1528,7 +1534,7 @@ fn a_main_merge_does_not_make_mains_changes_the_prs() {
 /// nothing new to run.
 #[test]
 fn a_pure_main_merge_forward_contributes_nothing() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let remote_tip = branch_with_main_ahead(&m);
     let tip = merge_main(&m);
 
@@ -1644,7 +1650,7 @@ fn a_root_dotfile_no_test_names_maps_to_the_cheap_guards_only() {
 /// origin/main the commits main gained since count as the branch's own.
 #[test]
 fn a_new_branch_is_measured_against_the_fetched_default_branch() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let repo = m.ws.repo("libviprs");
     let base = m.ws.commit(
         "libviprs",
@@ -1711,7 +1717,7 @@ fn a_new_branch_is_measured_against_the_fetched_default_branch() {
 
 /// Only the old `.commitmsg-*` scratch files get the cheap guards. Other root
 /// dotfiles change what is tested or how (`.gitattributes` export-ignore changes
-/// the tree `git archive` ships to MARS), so they stay the full suite.
+/// the tree `git archive` ships to the depot), so they stay the full suite.
 #[test]
 fn other_root_dotfiles_still_run_the_full_suite() {
     for path in [
@@ -1739,7 +1745,7 @@ fn other_root_dotfiles_still_run_the_full_suite() {
 /// has main's changes beside it.
 #[test]
 fn a_change_made_in_the_merge_commit_itself_is_the_prs() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let repo = m.ws.repo("libviprs");
     let remote_tip = branch_with_main_ahead(&m);
     git(
@@ -1769,7 +1775,7 @@ fn a_change_made_in_the_merge_commit_itself_is_the_prs() {
             "commit.gpgsign=false",
             "commit",
             "-q",
-            // The stand-in's installed pre-commit hook would go to the real MARS.
+            // The stand-in's installed pre-commit hook would go to a real depot.
             "--no-verify",
             "--no-edit",
         ],
@@ -1788,7 +1794,7 @@ fn a_change_made_in_the_merge_commit_itself_is_the_prs() {
 /// ordinary change is still scoped.
 #[test]
 fn without_a_default_branch_the_range_stands() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let before = m.ws.commit(
         "libviprs",
         "base",
@@ -1815,7 +1821,7 @@ fn without_a_default_branch_the_range_stands() {
 /// was and the push is measured against that.
 #[test]
 fn a_failing_fetch_of_the_default_branch_does_not_refuse_the_push() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let repo = m.ws.repo("libviprs");
     let before = m.ws.commit(
         "libviprs",
@@ -1841,7 +1847,7 @@ fn a_failing_fetch_of_the_default_branch_does_not_refuse_the_push() {
 /// ssh command the user has configured instead of replacing it.
 #[test]
 fn the_fetch_keeps_a_configured_ssh_command_and_bounds_a_silent_host() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let repo = m.ws.repo("libviprs");
     let before = m.ws.commit(
         "libviprs",
@@ -1886,7 +1892,7 @@ fn the_fetch_keeps_a_configured_ssh_command_and_bounds_a_silent_host() {
 /// The libviprs clone's `refs/remotes/origin/HEAD` points at `origin/init`, the
 /// initial commit, while the remote's HEAD is main. Everything main has done
 /// since then must still be subtracted.
-fn point_origin_head_at_the_initial_commit(m: &FakeMars) {
+fn point_origin_head_at_the_initial_commit(m: &FakeDepot) {
     let repo = m.ws.repo("libviprs");
     let root = git(&repo, &["rev-list", "--max-parents=0", "HEAD"])
         .trim()
@@ -1904,7 +1910,7 @@ fn point_origin_head_at_the_initial_commit(m: &FakeMars) {
 
 #[test]
 fn a_stale_origin_head_does_not_hide_that_main_was_merged_in() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     let remote_tip = branch_with_main_ahead(&m);
     point_origin_head_at_the_initial_commit(&m);
     merge_main(&m);
@@ -1921,7 +1927,7 @@ fn a_stale_origin_head_does_not_hide_that_main_was_merged_in() {
 
 #[test]
 fn a_never_pushed_branch_is_based_on_main_even_with_a_stale_origin_head() {
-    let m = FakeMars::new();
+    let m = FakeDepot::new();
     branch_with_main_ahead(&m);
     point_origin_head_at_the_initial_commit(&m);
     merge_main(&m);

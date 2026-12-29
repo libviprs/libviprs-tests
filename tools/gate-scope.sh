@@ -9,8 +9,8 @@ set -f
 # The pre-push gate used to run the whole suite on every push that was not
 # inert. The owner decision of 2026-11-04 is that a PR runs its own tests, so
 # this decides which ones. It is pure: trees in, plan out. It runs nothing and
-# talks to nobody; tools/mars-run.sh calls it once both trees are known and
-# hands the answer to tools/run-tests.sh --scope.
+# talks to nobody; tools/depot-run.sh calls it once both trees are known and
+# hands the answer to the depot passenger, which gives it to tools/scoped-suite.sh.
 #
 #   gate-scope.sh --repo libviprs|libviprs-tests --changed FILE
 #                 --core-git DIR --core-tree OID --tests-git DIR --tests-tree OID
@@ -18,7 +18,7 @@ set -f
 #
 #   --changed FILE   the paths the push changes in --repo, one per line. The hook
 #                    leaves out the inert ones (docs and friends no test names).
-#   --core-tree      the trees that are about to run, exactly the ones mars-run.sh
+#   --core-tree      the trees that are about to run, exactly the ones depot-run.sh
 #   --tests-tree     resolved, so COUNTERPART_REV and LIBVIPRS_TESTS_REV keep
 #                    working: a core push is selected against the harness at
 #                    origin/main and a harness push against the pinned core.
@@ -199,7 +199,7 @@ full_path_rule() {
         .dockerignore | *.dockerignore) echo "the build context every run is built from" ;;
         rust-toolchain | rust-toolchain.* | .cargo/*) echo "the toolchain every run compiles with" ;;
         COUNTERPART_REV | CLI_COUNTERPART_REV) echo "the pin decides which core the harness is gated against" ;;
-        tools/run-tests.sh | tools/gate-scope.sh | tools/scoped-suite.sh) echo "this is the machinery that picks and runs the scope" ;;
+        tools/run-tests.sh | tools/gate-scope.sh | tools/scoped-suite.sh | tools/depot-suite.sh) echo "this is the machinery that picks and runs the scope" ;;
         tests/common/mod.rs) echo "a shared test helper every integration target pulls in" ;;
         src/lib.rs) echo "the crate root decides what every target can see" ;;
         *)
@@ -491,8 +491,8 @@ while IFS= read -r p; do
         esac
     else
         case "$p" in
-            tools/hooks/* | tools/mars-run.sh | tools/install-hooks.sh | .github/*)
-                for guard in hooks_run_on_mars prepush_gate_cost_controls prepush_gate_tests_the_pushed_tree install_hooks_mirror_ci; do
+            tools/hooks/* | tools/depot-run.sh | tools/install-hooks.sh | .github/*)
+                for guard in hooks_run_in_depot prepush_gate_cost_controls prepush_gate_tests_the_pushed_tree install_hooks_mirror_ci; do
                     add_guard tests "$guard" "$p -> the hook guard $guard"
                 done
                 ;;
@@ -514,7 +514,7 @@ while IFS= read -r p; do
     # #660) are not code and nothing reads them. They get the cheap guards, the
     # ones every .github path gets, and not the whole suite (#375). Every other
     # root dotfile stays the full suite: .gitattributes export-ignore changes the
-    # tree git archive ships to MARS, and .clippy.toml, .env* and the like change
+    # tree git archive ships to the depot, and .clippy.toml, .env* and the like change
     # how or what is built.
     if [ "$ADDED" -eq 0 ]; then
         case "$p" in
@@ -527,7 +527,7 @@ while IFS= read -r p; do
                                 add_guard core "$guard" "$p -> the CI parity guard $guard"
                             done
                         else
-                            for guard in hooks_run_on_mars prepush_gate_cost_controls prepush_gate_tests_the_pushed_tree install_hooks_mirror_ci; do
+                            for guard in hooks_run_in_depot prepush_gate_cost_controls prepush_gate_tests_the_pushed_tree install_hooks_mirror_ci; do
                                 add_guard tests "$guard" "$p -> the hook guard $guard"
                             done
                         fi
