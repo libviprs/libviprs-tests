@@ -649,8 +649,8 @@ const CORE_FEATURES_NOT_FORWARDED_HERE: &[(&str, &str)] = &[
         "dwg-acadrust",
         "is one of the core's default features (acadrust is the default DWG provider), \
          so every cell here that builds the core with its defaults already compiles the \
-         provider and its git-only acadrust dependency, pinned by revision. Forwarding \
-         it would name what is already on and give no cell a different build. Nothing in \
+         provider and its acadrust dependency, a crates.io release at an exact version. \
+         Forwarding it would name what is already on and give no cell a different build. Nothing in \
          this suite drives the provider; the core's own CI lints it and runs its \
          provider tests under the feature",
     ),
