@@ -121,6 +121,10 @@ case "$1" in
     esac
     mkdir -p "$FAKE_DIR/luggage-$n"
     git ls-files -z --cached --others --exclude-standard | tar --null -T - -cf - | tar -xf - -C "$FAKE_DIR/luggage-$n"
+    if [ "$FAKE_DEPOT_MODE" = queue ]; then
+      echo "depot: passenger 0 ended timed_out waited longer than its queue timeout" >&2
+      exit 1
+    fi
     rc=0
     [ -z "$FAKE_DEPOT_RUN_RC" ] || rc=$FAKE_DEPOT_RUN_RC
     exit $rc ;;

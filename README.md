@@ -172,7 +172,9 @@ the bench, `origin/main` of the harness for a core push. Each lane has its own d
 key per worktree, so two lanes never wait for each other's build cache, and
 `tools/depot-run.sh clean` drops the keys of the worktree it runs in. The depot queue replaces
 the old slot counting. If `busfactory` is missing or the depot does not answer, the hook fails
-and says so, and it never falls back to running anything here.
+and says so, and it never falls back to running anything here. A passenger waits up to
+`LIBVIPRS_HOOKS_WAIT` seconds (1800 by default) for a seat; past that the depot ends it with a
+queue timeout, nothing has run, and the hook fails and names the setting so you can wait longer.
 
 What the depot cannot do for these hooks yet is tracked in spdrman/busfactory#879: a passenger
 has no docker, so the suite runs as plain cargo from `tools/depot-suite.sh` instead of building

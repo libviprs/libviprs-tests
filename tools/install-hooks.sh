@@ -678,7 +678,6 @@ fi
 if [ ! -x "$HOOK_PATH" ]; then
     echo "pre-push: no executable hook at $HOOK_PATH" >&2
     echo "Re-run libviprs-tests/tools/install-hooks.sh, or restore that checkout." >&2
-    echo "To push without a gate: git push --no-verify" >&2
     exit 1
 fi
 
@@ -745,7 +744,7 @@ echo "  cargo clippy --all-targets (scoped to the lines this commit changes)..."
 
 if ! command -v python3 >/dev/null 2>&1; then
     echo "  python3 is not on PATH, and the scoping needs it." >&2
-    echo "  Install python3, or commit with --no-verify and say so." >&2
+    echo "  Install python3 where this hook runs, then commit again." >&2
     exit 1
 fi
 

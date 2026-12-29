@@ -601,6 +601,6 @@ echo "Running pre-push test suite on $TREE..."
 if ! "$RUN_TESTS" ${RUN_ARGS[@]+"${RUN_ARGS[@]}"}; then
     echo ""
     echo "Pre-push tests failed. Push aborted."
-    echo "Fix the failures or use: git push --no-verify"
+    echo "Fix the failures and push again."
     exit 1
 fi

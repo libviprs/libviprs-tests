@@ -21,6 +21,8 @@ export LD_LIBRARY_PATH="$pdfium_dir/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 
 export LIBVIPRS_SCOPE_KEEP_TARGET=1
 
+(cd "$tests" && ./tools/fetch_reference_suite.sh)
+
 if [ -n "${LIBVIPRS_GATE_SCOPE:-}" ]; then
     LIBVIPRS_SCOPE_CORE_DIR="$core" LIBVIPRS_SCOPE_TESTS_DIR="$tests" exec sh "$tests/tools/scoped-suite.sh"
 fi
@@ -34,4 +36,4 @@ sync
 (cd "$tests" && cargo test --features pdfium)
 
 echo "Running libviprs-tests green ported cells (ported_tests)..."
-(cd "$tests" && ./tools/run_ported_cells.sh)
+(cd "$tests" && ./tools/run_ported_cells.sh --require-fixtures)

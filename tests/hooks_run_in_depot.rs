@@ -353,6 +353,44 @@ fn a_failure_in_the_depot_fails_the_commit() {
 }
 
 #[test]
+fn a_commit_that_waited_out_a_crowded_queue_says_so_and_how_to_wait_longer() {
+    let d = Depot::new();
+    let (ok, out) = d.commit_hook("libviprs", &[("FAKE_DEPOT_MODE", "queue")]);
+    assert!(
+        !ok,
+        "a passenger that never left the queue let the commit through:\n{out}"
+    );
+    assert_eq!(
+        flag(&d.argv(0), "--queue-timeout").as_deref(),
+        Some("1800s"),
+        "{out}"
+    );
+    assert!(
+        out.contains("queue") && out.contains("LIBVIPRS_HOOKS_WAIT"),
+        "the failure does not say it was the queue, or how to wait longer:\n{out}"
+    );
+    assert!(
+        !out.to_uppercase().contains("SKIP") && !out.contains("--no-verify"),
+        "the failure names a way around itself:\n{out}"
+    );
+
+    let d = Depot::new();
+    let (ok, out) = d.commit_hook(
+        "libviprs",
+        &[
+            ("FAKE_DEPOT_MODE", "queue"),
+            ("LIBVIPRS_HOOKS_WAIT", "3600"),
+        ],
+    );
+    assert!(!ok, "{out}");
+    assert_eq!(
+        flag(&d.argv(0), "--queue-timeout").as_deref(),
+        Some("3600s"),
+        "{out}"
+    );
+}
+
+#[test]
 fn the_harness_is_checked_against_the_pinned_core_not_the_sibling_checkout() {
     let d = Depot::new();
     let core = d.ws.repo("libviprs");
