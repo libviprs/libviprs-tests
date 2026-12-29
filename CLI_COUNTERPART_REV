@@ -160,10 +160,11 @@
 # `pvec-raster` feature, which tests/cli_pvec_raster.rs builds the binary with.
 # Bumped to e67c97c1, libviprs-cli main after libviprs-cli#139 moved its core and pvec pins to the streaming writer.
 # Bumped to 1184676, libviprs-cli main after #143 (`--provider`, acadrust as the default DWG reader, libviprs-cli#140) and #144. Its core pin is 56fa40b0 and its pvec pins are afd2fe62, the same as COUNTERPART_REV below and Cargo.toml here (libviprs-tests#358).
-7ed3427973a53c738015a2a9d4f27b3ff467e242
+63bcfb7c4f6ef34f61c2f5f5483c00dd1942c6ce
 #
 # Bumped to 5a689b85, libviprs-cli main after #119 (`viprs vector`). The `vector` row in
 # cli_surface_coverage names that command now (libviprs-tests#295). It needs
 # COUNTERPART_REV at 341ef14d or later, which has vector::convert.
 # Bumped to 85faf2f8, libviprs-cli main after libviprs-cli#193 (the pins move to libviprs 1771d642 and PVec 0.2.0, and dwg-acadsharp leaves its CI) (libviprs-tests#396).
 # Bumped to 7ed34279, libviprs-cli main after the merge of libviprs-cli#207 (libviprs-cli#206): the cli pins core 33bf4341 and takes acadrust from the libviprs/acadrust fork, which COUNTERPART_REV now names (libviprs-tests#400).
+# Bumped to 63bcfb7c, libviprs-cli main after the merge of libviprs-cli#220, the last PR of the stack that landed #208 to #214 (Ref libviprs/libviprs-cli#213). It builds against libviprs 2019401a, the v0.9.0 cut, so COUNTERPART_REV moves with it: cli_surface_coverage fails when the two core revisions differ (libviprs-tests#406).
