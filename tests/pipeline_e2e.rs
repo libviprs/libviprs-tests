@@ -90,13 +90,13 @@ fn deepzoom_plan(w: u32, h: u32, tile: u32) -> PyramidPlan {
 /// The header of an archive on disk.
 fn header_of(path: &Path) -> Header {
     let bytes = std::fs::read(path).expect("the archive is readable");
-    Header::try_decode(&bytes[..HEADER_BYTES]).expect("a v3 header")
+    Header::decode(&bytes[..HEADER_BYTES]).expect("a v3 header")
 }
 
 /// The raw tile data region of an archive.
 fn tile_data(path: &Path) -> Vec<u8> {
     let bytes = std::fs::read(path).expect("the archive is readable");
-    let header = Header::try_decode(&bytes[..HEADER_BYTES]).expect("a v3 header");
+    let header = Header::decode(&bytes[..HEADER_BYTES]).expect("a v3 header");
     let start = usize::try_from(header.tile_data_offset).expect("fits");
     let len = usize::try_from(header.tile_data_length).expect("fits");
     bytes[start..start + len].to_vec()
@@ -130,7 +130,7 @@ fn coords_by_tile_id(plan: &PyramidPlan) -> Vec<(u64, TileCoord)> {
 /// distinct payloads in first-seen order, which is what "the data region is in
 /// tile id order" means once dedupe is in play.
 fn first_seen_offsets_in_tile_id_order(archive: &Path, plan: &PyramidPlan) -> Vec<u64> {
-    let reader = Reader::try_open(archive).expect("open the archive");
+    let reader = Reader::open(archive).expect("open the archive");
     let mut seen = BTreeSet::new();
     let mut offsets = Vec::new();
     for (_, coord) in coords_by_tile_id(plan) {
@@ -520,7 +520,7 @@ fn arrival_archives_read_back_tile_for_tile_against_the_directory_tree() {
     run_tree(&src, &plan, &tree, TileFormat::Png);
 
     for archive in [&ordered, &unordered] {
-        let reader = Reader::try_open(archive).expect("open the archive");
+        let reader = Reader::open(archive).expect("open the archive");
         let mut compared = 0;
         for coord in plan.tile_coords() {
             let (z, x, y) = zxy(coord);
@@ -579,8 +579,8 @@ fn dedupe_budget_zero_stores_long_range_duplicates_again_and_the_default_does_no
     run_archive(&src, &plan, &tight, arrival(Some(0)), true, 1);
     run_archive(&src, &plan, &roomy, arrival(None), true, 1);
 
-    let tight_reader = Reader::try_open(&tight).expect("open");
-    let roomy_reader = Reader::try_open(&roomy).expect("open");
+    let tight_reader = Reader::open(&tight).expect("open");
+    let roomy_reader = Reader::open(&roomy).expect("open");
     let mut distinct = BTreeSet::new();
     for coord in plan.tile_coords() {
         let (z, x, y) = zxy(coord);
@@ -2307,7 +2307,7 @@ fn geo_bounds_written_from_a_georeference_read_back_from_the_archive() {
         .run()
         .expect("generate into the archive");
 
-    let reader = Reader::try_open(&archive).expect("open");
+    let reader = Reader::open(&archive).expect("open");
     let stored = reader
         .geo_transform()
         .expect("the metadata parses")

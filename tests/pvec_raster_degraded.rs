@@ -48,10 +48,8 @@ fn raster_file() -> Vec<u8> {
 }
 
 fn open(bytes: Vec<u8>, caps: ReaderCapabilities) -> ContainerReader<MemorySource<Vec<u8>>> {
-    let cfg = ReaderConfig {
-        capabilities: caps,
-        ..ReaderConfig::default()
-    };
+    let mut cfg = ReaderConfig::default();
+    cfg.capabilities = caps;
     ContainerReader::open(MemorySource::new(bytes), cfg).expect("the file opens")
 }
 

@@ -84,7 +84,7 @@ fn tile_offsets_past_four_gigabytes_resolve() {
          wrong position would be handed something rather than failing"
     );
 
-    let reader = Reader::try_new(archive).expect("open the sparse archive");
+    let reader = Reader::new(archive).expect("open the sparse archive");
     assert_eq!(
         reader.header().tile_data_offset,
         base,
@@ -133,7 +133,7 @@ fn the_four_gigabyte_boundary_itself_is_not_a_wrap() {
     let id_b = zxy_to_tileid(2, 3, 3).expect("a valid coordinate");
     let archive = sparse_archive(base, &[(id_a, low.clone()), (id_b, high.clone())])
         .expect("assemble a sparse archive");
-    let reader = Reader::try_new(archive).expect("open the sparse archive");
+    let reader = Reader::new(archive).expect("open the sparse archive");
 
     let below = reader
         .get_tile(2, 0, 0)
@@ -202,9 +202,9 @@ fn opening_an_archive_reads_the_header_and_the_root_and_stops() {
     );
 
     let counting = CountingRangeReader::new(
-        FileRangeReader::try_open(&path).expect("open the archive for ranged reads"),
+        FileRangeReader::open(&path).expect("open the archive for ranged reads"),
     );
-    let reader = Reader::try_new(counting).expect("open the archive");
+    let reader = Reader::new(counting).expect("open the archive");
     let header = *reader.header();
     let read_at_open = reader.source().bytes();
 
@@ -232,9 +232,9 @@ fn fetching_one_tile_reads_the_payload_and_not_the_archive() {
     assert!(size > 100_000, "the archive is too small for this claim");
 
     let counting = CountingRangeReader::new(
-        FileRangeReader::try_open(&path).expect("open the archive for ranged reads"),
+        FileRangeReader::open(&path).expect("open the archive for ranged reads"),
     );
-    let reader = Reader::try_new(counting).expect("open the archive");
+    let reader = Reader::new(counting).expect("open the archive");
     let has_leaves = reader.header().has_leaves();
     reader.source().reset();
 
@@ -304,9 +304,9 @@ fn walking_every_tile_reads_the_payloads_and_nothing_else() {
     let (path, plan) = many_tile_archive(dir.path());
 
     let counting = CountingRangeReader::new(
-        FileRangeReader::try_open(&path).expect("open the archive for ranged reads"),
+        FileRangeReader::open(&path).expect("open the archive for ranged reads"),
     );
-    let reader = Reader::try_new(counting).expect("open the archive");
+    let reader = Reader::new(counting).expect("open the archive");
     let has_leaves = reader.header().has_leaves();
     reader.source().reset();
 
@@ -424,7 +424,7 @@ fn pmtiles_streaming_memory_bounded() {
 
     // And the archive it streamed has to be a readable archive, or "bounded
     // memory" is being proved by a run that wrote nothing.
-    let reader = Reader::try_open(&path).expect("open the streamed archive");
+    let reader = Reader::open(&path).expect("open the streamed archive");
     assert_eq!(
         reader.header().addressed_tiles_count,
         plan.total_tile_count(),
@@ -519,7 +519,7 @@ fn a_directory_that_inflates_past_the_ceiling_is_refused_rather_than_inflated() 
     let size = bytes.len() as u64;
 
     let counting = CountingRangeReader::new(WholeArchive { bytes, size });
-    let opened = Reader::try_new(counting);
+    let opened = Reader::new(counting);
     let Err(refused) = opened else {
         panic!(
             "a root directory that inflates to {} MiB was accepted. The reader's \

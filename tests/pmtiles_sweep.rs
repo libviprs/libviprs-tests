@@ -90,8 +90,8 @@ fn every_cell_of_every_golden_answers_what_the_reference_answered() {
     let mut expected_zooms = 0usize;
 
     for (name, digest) in GOLDENS {
-        let reader = Reader::try_open(golden_path(name, digest))
-            .unwrap_or_else(|e| panic!("open {name}: {e}"));
+        let reader =
+            Reader::open(golden_path(name, digest)).unwrap_or_else(|e| panic!("open {name}: {e}"));
         let header = reader.header();
         let recorded = sweep_zooms(&sweep, name);
         assert_eq!(
@@ -260,8 +260,8 @@ fn a_golden_of_each_shape_can_see_every_wrong_tile_id_convention() {
     let mut best: BTreeMap<(bool, &str), (usize, &str)> = BTreeMap::new();
 
     for (name, digest) in GOLDENS {
-        let reader = Reader::try_open(golden_path(name, digest))
-            .unwrap_or_else(|e| panic!("open {name}: {e}"));
+        let reader =
+            Reader::open(golden_path(name, digest)).unwrap_or_else(|e| panic!("open {name}: {e}"));
         let header = reader.header();
         let has_leaves = header.has_leaves();
         // The deepest zoom is where a permutation moves the most, and walking

@@ -141,7 +141,7 @@ fn a_migrated_google_tree_puts_every_tile_at_zxy_with_its_own_bytes() {
              would pass this cell"
         );
 
-        let reader = Reader::try_open(&archive).expect("open the archive");
+        let reader = Reader::open(&archive).expect("open the archive");
         let mut compared = 0u64;
         let mut present = 0u64;
         for TileCoord { level, col, row } in plan.tile_coords() {
@@ -266,7 +266,7 @@ fn a_deleted_archive_is_replaced_and_a_fresh_reader_sees_the_new_tiles() {
 
     // First archive.
     migrate(&base1, &plan1, &archive);
-    let before = Reader::try_open(&archive).expect("open the first archive");
+    let before = Reader::open(&archive).expect("open the first archive");
     let first_bytes = before
         .get_tile(probe.level as u8, probe.col, probe.row)
         .unwrap()
@@ -276,7 +276,7 @@ fn a_deleted_archive_is_replaced_and_a_fresh_reader_sees_the_new_tiles() {
     // Delete, as the server does, and the archive is gone rather than empty.
     std::fs::remove_file(&archive).expect("delete the archive");
     assert!(
-        Reader::try_open(&archive).is_err(),
+        Reader::open(&archive).is_err(),
         "a deleted archive still opens"
     );
     assert!(!archive.exists());
@@ -284,7 +284,7 @@ fn a_deleted_archive_is_replaced_and_a_fresh_reader_sees_the_new_tiles() {
     // Second archive, from the other sheet, beside the same path.
     migrate(&base2, &plan2, &archive);
 
-    let after = Reader::try_open(&archive).expect("open the regenerated archive");
+    let after = Reader::open(&archive).expect("open the regenerated archive");
     for TileCoord { level, col, row } in plan2.tile_coords() {
         let on_disk = std::fs::read(google_file(&base2, level, row, col)).ok();
         let in_archive = after.get_tile(level as u8, col, row).unwrap();
@@ -337,8 +337,8 @@ fn the_migrated_archive_matches_the_stored_golden_tile_for_tile() {
     generate_tree(&src, &plan, &base);
     migrate(&base, &plan, &archive);
 
-    let want = Reader::try_open(&golden_path).expect("open the golden");
-    let got = Reader::try_open(&archive).expect("open the migrated archive");
+    let want = Reader::open(&golden_path).expect("open the golden");
+    let got = Reader::open(&archive).expect("open the migrated archive");
     for TileCoord { level, col, row } in plan.tile_coords() {
         assert_eq!(
             got.get_tile(level as u8, col, row).unwrap(),

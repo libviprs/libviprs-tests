@@ -365,14 +365,9 @@ fn byte_diff_dirs(a: &Path, b: &Path) -> Option<PathBuf> {
     // bearing on output correctness. Filter them out so the comparison
     // focuses on actual tile content.
     let is_bookkeeping = |p: &Path| -> bool {
-        matches!(
-            p.file_name().and_then(|n| n.to_str()),
-            // The JSON header and its append-only completed-coordinate segment
-            // log (libviprs issue #127) are both resume bookkeeping: they
-            // legitimately differ between a clean run and a crash+resume and
-            // have no bearing on output tile content.
-            Some(".libviprs-job.json") | Some(".libviprs-job.segments")
-        )
+        p.file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with(".libviprs-job"))
     };
     let list_a: Vec<PathBuf> = list_files_relative(a)
         .into_iter()

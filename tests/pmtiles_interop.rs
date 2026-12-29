@@ -132,7 +132,7 @@ fn libviprs_reads_every_go_pmtiles_golden() {
 
     for (name, digest) in TILES_VECTOR_GOLDENS {
         let path = golden_path(name, digest);
-        let reader = Reader::try_open(&path).unwrap_or_else(|e| panic!("open {name}: {e}"));
+        let reader = Reader::open(&path).unwrap_or_else(|e| panic!("open {name}: {e}"));
 
         for row in tile_rows(&tiles, name, "hits") {
             assert_eq!(
@@ -206,8 +206,8 @@ fn a_tile_the_archive_does_not_hold_is_absent_rather_than_an_error() {
     let mut checked = 0usize;
 
     for (name, digest) in TILES_VECTOR_GOLDENS {
-        let reader = Reader::try_open(golden_path(name, digest))
-            .unwrap_or_else(|e| panic!("open {name}: {e}"));
+        let reader =
+            Reader::open(golden_path(name, digest)).unwrap_or_else(|e| panic!("open {name}: {e}"));
         for row in tile_rows(&tiles, name, "absent") {
             assert_eq!(
                 row.length, 0,
@@ -247,8 +247,8 @@ fn an_out_of_range_coordinate_is_refused_rather_than_masked() {
     let mut checked = 0usize;
 
     for (name, digest) in TILES_VECTOR_GOLDENS {
-        let reader = Reader::try_open(golden_path(name, digest))
-            .unwrap_or_else(|e| panic!("open {name}: {e}"));
+        let reader =
+            Reader::open(golden_path(name, digest)).unwrap_or_else(|e| panic!("open {name}: {e}"));
         for row in tile_rows(&tiles, name, "out_of_range") {
             assert!(
                 row.length > 0 && row.exit_code == 0,
@@ -328,7 +328,7 @@ fn leaf_entries_resolve_against_tile_data_not_against_any_other_base() {
     );
 
     let archive = read_checked(DISTINCT_GOLDEN, DISTINCT_GOLDEN_SHA256);
-    let reader = Reader::try_open(golden_path(DISTINCT_GOLDEN, DISTINCT_GOLDEN_SHA256))
+    let reader = Reader::open(golden_path(DISTINCT_GOLDEN, DISTINCT_GOLDEN_SHA256))
         .expect("open the distinct golden");
     // Our reader has to agree with the reference about where the sections are
     // before anything below means anything.
@@ -487,7 +487,7 @@ fn the_duplicate_golden_serves_runs_as_well_as_direct_entries() {
         .find(|(n, _)| *n == name)
         .map(|(_, d)| *d)
         .expect("the dupes golden is in the fixture list");
-    let reader = Reader::try_open(golden_path(name, digest)).expect("open the dupes golden");
+    let reader = Reader::open(golden_path(name, digest)).expect("open the dupes golden");
 
     let rows = tile_rows(&tiles, name, "hits");
     let run_served = rows.iter().filter(|r| !r.directly_addressed).count();
@@ -548,8 +548,8 @@ fn our_header_decoding_matches_the_reference_field_for_field() {
     let mut compared = 0usize;
 
     for (name, digest) in GOLDENS {
-        let reader = Reader::try_open(golden_path(name, digest))
-            .unwrap_or_else(|e| panic!("open {name}: {e}"));
+        let reader =
+            Reader::open(golden_path(name, digest)).unwrap_or_else(|e| panic!("open {name}: {e}"));
         let header = reader.header();
         let want = |field: &str| oracle_header_u64(&headers, name, field);
         let want_signed = |field: &str| oracle_header_i64(&headers, name, field);
@@ -684,8 +684,8 @@ fn our_header_accessors_match_what_the_reference_prints() {
     let mut compared = 0usize;
 
     for (name, digest) in GOLDENS {
-        let reader = Reader::try_open(golden_path(name, digest))
-            .unwrap_or_else(|e| panic!("open {name}: {e}"));
+        let reader =
+            Reader::open(golden_path(name, digest)).unwrap_or_else(|e| panic!("open {name}: {e}"));
         let header = reader.header();
         let want = |field: &str| oracle_shown(&shown, name, field);
 
@@ -1081,7 +1081,7 @@ fn go_pmtiles_finds_every_tile_where_the_directory_backend_put_it() {
     // writer can exchange latitude and longitude in every archive it produces
     // and the whole suite passes, `pmtiles verify` included, because our reader
     // and the reference read the same bytes the same way and agree.
-    let written = Reader::try_open(&archive).expect("open the archive we just wrote");
+    let written = Reader::open(&archive).expect("open the archive we just wrote");
     assert_header_positions_are_in_range(written.header(), "the archive libviprs wrote");
     assert_the_oracle_reads_back_the_header_we_wrote(&bin, &archive);
 
@@ -1161,7 +1161,7 @@ fn go_pmtiles_reads_a_libviprs_archive_that_spilled_into_leaves() {
     let dir = tempfile::tempdir().unwrap();
     let (archive, tree, plan) = libviprs_pyramid(dir.path(), 4096, 3072, 16);
 
-    let reader = Reader::try_open(&archive).expect("open the archive we just wrote");
+    let reader = Reader::open(&archive).expect("open the archive we just wrote");
     assert_header_positions_are_in_range(reader.header(), "the leaf archive libviprs wrote");
     assert_the_oracle_reads_back_the_header_we_wrote(&bin, &archive);
     assert!(
@@ -1313,7 +1313,7 @@ fn an_archive_exported_by_pvec_interchange_extracts_to_the_same_tile_bytes() {
     let path = dir.path().join("exported.pmtiles");
     std::fs::write(&path, &bytes).expect("write the archive");
 
-    let reader = Reader::try_open(&path).expect("libviprs opens an archive pvec-interchange wrote");
+    let reader = Reader::open(&path).expect("libviprs opens an archive pvec-interchange wrote");
     for t in &tiles {
         let got = reader
             .get_tile(t.z, t.x, t.y)
@@ -1357,7 +1357,7 @@ fn an_archive_libviprs_wrote_reads_back_through_pvec_interchange_with_the_same_b
     assert_eq!(archive.tile_type, RasterTileType::Png);
     assert!(!archive.tiles.is_empty());
 
-    let reader = Reader::try_open(&path).expect("open");
+    let reader = Reader::open(&path).expect("open");
     for t in &archive.tiles {
         let ours = reader
             .get_tile(t.z, t.x, t.y)
@@ -1425,7 +1425,7 @@ fn go_pmtiles_show_reads_the_geotransform_key_of_a_libviprs_archive() {
     );
     assert_eq!(geo["pixel_origin"], "centre", "{shown}");
     assert!(
-        Reader::try_open(&path)
+        Reader::open(&path)
             .expect("open")
             .geo_transform()
             .expect("metadata parses")

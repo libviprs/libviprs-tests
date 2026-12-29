@@ -1879,15 +1879,15 @@ checksum = "1d8f70e07b9c3962945a74e59ca1c511bba65b6419468acc217c457d93f3c740"
 
 [[package]]
 name = "pvec-capabilities"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "974a0107f57233cfba66704ae75eab615d65df6ab6438115a7a7d1627ddc5b82"
+checksum = "2d17408959e59bc6736c884c6bcb91311eaaf103d4102eae2b12a253e79681d6"
 
 [[package]]
 name = "pvec-codec"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "986c2e05aa73a202ac5f35dd2e13d75d820ddb367851a9ab38c8833496580f9d"
+checksum = "6addc30f8f0c9164ccecf90a8ae14168e3029d86557f2db1e2a15cb2b0ec25ba"
 dependencies = [
  "pvec-capabilities",
  "pvec-entity",
@@ -1897,9 +1897,9 @@ dependencies = [
 
 [[package]]
 name = "pvec-components"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a31b2e317d3e40b7acac29ea4eb738c9273636f19a9b20feeaa553cf8ae212a4"
+checksum = "140f1ead11305b99d3be26b897d39cd5553f272f5fa528996dda4bd9d5460540"
 dependencies = [
  "pvec-capabilities",
  "pvec-entity",
@@ -1908,9 +1908,9 @@ dependencies = [
 
 [[package]]
 name = "pvec-container"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e6b920992a4268cc0e79c1ad81a06cfff407405982754a71c64808af7f330b04"
+checksum = "00eb23178fa80b858c49502fbecf95013698c37fb200016662086a2183c46cc3"
 dependencies = [
  "lz4_flex",
  "miniz_oxide 0.9.1",
@@ -1924,9 +1924,9 @@ dependencies = [
 
 [[package]]
 name = "pvec-entity"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "65b300fa12d7f2923113f35939d6006be3012f9e5994ec2745bb2ab1402e16bb"
+checksum = "6c3dec450d20d2da536afb6bab4526adb4ba7c6ebf2a463ec2be67b0d9aaf971"
 dependencies = [
  "pvec-geometry",
  "pvec-numeric",
@@ -1934,9 +1934,9 @@ dependencies = [
 
 [[package]]
 name = "pvec-facade"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc9242dd636d075c5342c25ee071039f9ed6a35c704d8ecc8551c89573f581cf"
+checksum = "36d7187a26cbd54ea1b199620149ee149cfe1f553a1ab2444aff49d2abffcf04"
 dependencies = [
  "pvec-capabilities",
  "pvec-codec",
@@ -1950,9 +1950,9 @@ dependencies = [
 
 [[package]]
 name = "pvec-geometry"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b266bf4f233e760a57650897ee1513ec8d6e5abdfe36c15e7db7d93e99ef3e52"
+checksum = "04fc4c20894ec5db058ea35aadcea7b8e8b1c6baba9912c916086a1caaaa945a"
 dependencies = [
  "pvec-numeric",
 ]
@@ -1960,7 +1960,7 @@ dependencies = [
 [[package]]
 name = "pvec-interchange"
 version = "0.0.0"
-source = "git+https://github.com/libviprs/pvec?rev=0ccc6a1ba16d36955a218119d0fa2983e0834ded#0ccc6a1ba16d36955a218119d0fa2983e0834ded"
+source = "git+https://github.com/libviprs/pvec?rev=59928238ce593c4fe40be352b5cac6d9bf279a87#59928238ce593c4fe40be352b5cac6d9bf279a87"
 dependencies = [
  "miniz_oxide 0.9.1",
  "pvec-capabilities",
@@ -1973,15 +1973,15 @@ dependencies = [
 
 [[package]]
 name = "pvec-numeric"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5abf6311158b2c423b2e6bcee40a330f9636e69abaad3df6879a4a8fab21de34"
+checksum = "a6d6431a0d273690b1333326da665ae296f42b7aa0431cd8e30133a5184ff8b7"
 
 [[package]]
 name = "pvec-stream"
-version = "0.2.0"
+version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "42429974cf6acd9f5044dfb92e8026ca8ff08f00c89b9a7e4bf76ac682a19751"
+checksum = "ca7553b0e06c99005b19e67412541604880eb6d209d60059f778828db5ac09ae"
 dependencies = [
  "pvec-components",
  "pvec-container",

@@ -274,13 +274,9 @@ fn tile_files(root: &Path) -> Vec<PathBuf> {
     }
     walk(root, root, &mut out);
     out.retain(|p| {
-        !matches!(
-            p.file_name().and_then(|n| n.to_str()),
-            Some(".libviprs-job.json")
-                | Some(".libviprs-job.segments")
-                | Some(".libviprs-job.lock")
-                | Some("manifest.json")
-        )
+        !p.file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with(".libviprs-job") || n == "manifest.json")
     });
     out.sort();
     out
@@ -614,6 +610,10 @@ fn resumed_dedupe_checksum_reseeds_skipped_tiles() {
         tree_diff(&ref_base, &crash_base).is_none(),
         "resumed dedupe tree diverges from the clean reference at {:?}",
         tree_diff(&ref_base, &crash_base)
+    );
+    assert!(
+        std::fs::metadata(crash_base.join(".libviprs-job.refs")).is_ok_and(|m| m.len() > 0),
+        "the resumed dedupe run left no seed log (.libviprs-job.refs) behind"
     );
     assert_eq!(
         read_manifest(&crash_base).get("blank_references"),
