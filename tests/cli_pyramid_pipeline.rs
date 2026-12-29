@@ -1882,12 +1882,10 @@ fn manifest_source_hash_records_the_source_digest() {
 // The object-store sink, and the failure flags it lets us drive
 // ---------------------------------------------------------------------------
 
-/// The shared binary is built without the `s3` feature, and a feature a build
-/// left out is exit 1 everywhere (README, "Exit codes"), naming the feature.
-/// The stub store's directory flag is a test seam and stays out of the help.
 #[test]
-fn an_s3_sink_without_the_feature_exits_1_and_the_stub_flag_is_hidden() {
-    if skip_if_no_cli("an_s3_sink_without_the_feature_exits_1_and_the_stub_flag_is_hidden") {
+fn an_s3_sink_without_the_feature_exits_1_and_object_store_root_is_documented() {
+    if skip_if_no_cli("an_s3_sink_without_the_feature_exits_1_and_object_store_root_is_documented")
+    {
         return;
     }
     let tmp = TempDir::new().unwrap();
@@ -1907,15 +1905,15 @@ fn an_s3_sink_without_the_feature_exits_1_and_the_stub_flag_is_hidden() {
         stderr_of(&out)
     );
     assert!(
-        stderr_of(&out).contains("`s3` feature"),
+        stderr_of(&out).contains("`object-store-sink` feature"),
         "the refusal must name the feature to rebuild with:\n{}",
         stderr_of(&out)
     );
 
     let help = stdout_of(&ok(&["pyramid", "--help"]));
     assert!(
-        !help.contains("--object-store-root"),
-        "--object-store-root is a hidden test seam, not a flag to point a job at:\n{help}"
+        help.contains("--object-store-root"),
+        "--object-store-root is how an object-store:// sink is pointed at a directory, so the help names it:\n{help}"
     );
 }
 
