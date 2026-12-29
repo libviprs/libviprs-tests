@@ -1,63 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ---------------------------------------------------------------------------
-# pre-push: run the Docker test suite before pushing.
-#
-# This is a real file, tracked in libviprs-tests, and it is the hook: what
-# `tools/install-hooks.sh` puts in `.git/hooks/pre-push` is a shim that runs
-# this. It used to be a heredoc inside that script, and three things followed
-# from the shape rather than from anything it does (libviprs/libviprs#695):
-# a linter saw a string literal so ~120 lines of shell got no static checking,
-# a guard could only assert on it by substring (two of them passed
-# while the behaviour they named had been deleted), and it reached a repo only
-# when somebody re-ran the installer, so at any moment an unknown set of
-# checkouts was running an unknown vintage.
-#
-# Being a file fixes all three. It is linted in CI, the guards in
-# `tests/prepush_gate_tests_the_pushed_tree.rs` and
-# `tests/prepush_gate_cost_controls.rs` execute it with a synthetic ref-update
-# on stdin, and a pull updates every repo pointing at it.
-#
-# To skip (emergency only): git push --no-verify. For a skip decision you do
-# not trust, LIBVIPRS_PREPUSH_ALL=1 first.
-#
-# WHERE THE SUITE RUNS (libviprs-tests#311)
-#
-# In libviprs and libviprs-tests it runs on MARS, through tools/mars-run.sh,
-# and never on the machine that is pushing. If MARS can't be reached the push
-# is refused and the message names LIBVIPRS_HOOKS_SKIP_MARS=1, which skips the
-# run loudly. --no-verify is not the way around a MARS that is down.
-#
-# THE SUITE IS SCOPED TO THE PR (libviprs-tests#370)
-#
-# A push runs the tests that belong to it, not the whole suite. The paths it
-# changes (the ones above that are not inert) go to tools/gate-scope.sh through
-# tools/mars-run.sh, which asks it once both trees are known, so the choice is
-# read from the same core and harness that run: a core push selects against the
-# harness at origin/main and a harness push against the core COUNTERPART_REV
-# pins. The plan is printed before anything runs.
-#
-# It never scopes to nothing. Shared infrastructure (manifests, lockfiles, build
-# scripts, Dockerfiles, the pins, run-tests.sh, tests/common/mod.rs, src/lib.rs
-# and the hub modules), a base this hook cannot find, a failing grep, a path no
-# rule maps and a selection over the cap all run the full suite, as does
-# LIBVIPRS_PREPUSH_ALL=1. A `Tests: core:NAME, tests:NAME` trailer on the tip adds
-# targets and cannot remove any; a name that is not in the tree refuses the push.
-# After a scoped suite passes, each tip also gets the lint half (the pre-commit
-# hook), so the mirror of the core's ci.yml list stays the one list.
-#
-# RED TEST-FIRST COMMITS
-#
-# A commit that adds failing tests before the fix has to be pushable, or every
-# bug report's companion PR starts with --no-verify. So when the tip of every
-# ref being pushed carries a `Red-tests: <issue or reason>` trailer (a line in
-# the last paragraph of the message, where trailers go), this runs
-# the compile-and-lint half on MARS (the pre-commit checks, against the commit
-# going out) instead of the suite. Only the tip counts: the fix commit on top
-# of it has no trailer, so the full suite is back as soon as the fix is there.
-# ---------------------------------------------------------------------------
-
 # bash 3.2.57 is still both /bin/bash and /bin/sh on macOS, and its command
 # substitution scanner cannot parse a `case` inside "$( ... )": the `)` that
 # closes a pattern closes the substitution instead. This hook was bitten by
@@ -120,17 +63,11 @@ case "$REPO_NAME" in
     libviprs)
         export LIBVIPRS_DIR="$TREE"
         export LIBVIPRS_TESTS_DIR="$WORKSPACE_ROOT/libviprs-tests"
-        # On MARS a core push is gated against the harness at origin/main, not
-        # against the sibling checkout, which is somebody's working branch.
-        # LIBVIPRS_TESTS_REV=<rev> in the environment picks another revision.
         export LIBVIPRS_TESTS_REV="${LIBVIPRS_TESTS_REV:-origin/main}"
         ;;
     libviprs-tests)
         export LIBVIPRS_TESTS_DIR="$TREE"
         export LIBVIPRS_DIR="$WORKSPACE_ROOT/libviprs"
-        # On MARS a harness push is gated against the core its COUNTERPART_REV
-        # pins, the pairing hosted CI and the merge gate use, not against the
-        # sibling checkout. LIBVIPRS_CORE_REV=<rev> picks another revision.
         export LIBVIPRS_CORE_REV="${LIBVIPRS_CORE_REV:-pin}"
         # A push that changes the harness gates on the harness it changes,
         # not on the copy sitting in the main checkout.
@@ -159,11 +96,9 @@ case "$REPO_NAME" in
         ;;
 esac
 
-# The two repos whose suite is tools/run-tests.sh run it on MARS. The suite
-# for the acadsharp repos has a gate of its own and is left as it was.
-ON_MARS=false
+IN_DEPOT=false
 case "$REPO_NAME" in
-    libviprs|libviprs-tests) ON_MARS=true ;;
+    libviprs|libviprs-tests) IN_DEPOT=true ;;
 esac
 
 if [ ! -f "$RUN_TESTS" ]; then
@@ -369,8 +304,6 @@ TARGETS
     return 0
 }
 
-# A scope list inherited from the environment is somebody else's. mars-run.sh
-# reads these, so only this hook, below, may set them for this push.
 unset LIBVIPRS_GATE_CHANGED_FILE LIBVIPRS_GATE_REPO LIBVIPRS_GATE_TIPS LIBVIPRS_GATE_LINT_HOOK
 
 REF_UPDATES="$(cat)"
@@ -583,18 +516,14 @@ $REF_UPDATES
 REFS_FOR_BASE
 fi
 
-if [ "$ON_MARS" = true ]; then
-    # Beside this hook, so the vintage that decides is the one that runs and a
-    # core push does not depend on what the sibling checkout has checked out.
-    MARS_RUN="${LIBVIPRS_HOOKS_MARS_RUN:-$(cd "$(dirname "$0")/.." && pwd)/mars-run.sh}"
-    if [ ! -x "$MARS_RUN" ]; then
-        echo "pre-push: no executable mars-run.sh at $MARS_RUN" >&2
+if [ "$IN_DEPOT" = true ]; then
+    DEPOT_RUN="${LIBVIPRS_HOOKS_DEPOT_RUN:-$(cd "$(dirname "$0")/.." && pwd)/depot-run.sh}"
+    if [ ! -x "$DEPOT_RUN" ]; then
+        echo "pre-push: no executable depot-run.sh at $DEPOT_RUN" >&2
         echo "It lives in libviprs-tests/tools/. Update that checkout." >&2
         exit 1
     fi
 
-    # Is every ref being pushed red on purpose? A ref counts when its tip
-    # commit has a Red-tests: trailer with something after it.
     RED_TIPS=()
     FULL_GATE=true
     if [ -n "$REF_UPDATES" ]; then
@@ -605,8 +534,6 @@ if [ "$ON_MARS" = true ]; then
                 *[!0]*) : ;;
                 *)      continue ;;
             esac
-            # Last paragraph only, where trailers go: a sentence in the body
-            # that happens to start with the words is prose.
             if git log -1 --format=%B "$l_oid" 2>/dev/null |
                 awk 'BEGIN { RS = "" } { p = $0 } END { print p }' |
                 grep -qiE '^Red-tests:[[:space:]]*[^[:space:]]'; then
@@ -632,7 +559,7 @@ RED_REFS
         fi
         for tip in "${RED_TIPS[@]}"; do
             echo "Pre-push: tip ${tip:0:12} carries Red-tests:, so the suite is not run."
-            echo "  Compile and lint half only, on MARS."
+            echo "  Compile and lint half only, as one depot passenger."
             if ! LIBVIPRS_HOOK_TREEISH="$tip" "$PRE_COMMIT"; then
                 echo ""
                 echo "Pre-push checks failed. Push aborted."
@@ -642,9 +569,6 @@ RED_REFS
         exit 0
     fi
 
-    # What the push changes that reaches the suite, for tools/gate-scope.sh. With
-    # no list (an unknown base, LIBVIPRS_PREPUSH_ALL=1, no ref update) there is
-    # nothing to scope from and the whole suite runs, as it always did.
     if [ -n "$REACHING" ] && [ -n "$REF_UPDATES" ] && [ "${LIBVIPRS_PREPUSH_ALL:-0}" != "1" ]; then
         GATE_CHANGED_FILE="$(mktemp "${TMPDIR:-/tmp}/prepush-changed.XXXXXX")"
         trap 'rm -f "$GATE_CHANGED_FILE"' EXIT
@@ -663,11 +587,10 @@ TIP_REFS
         export LIBVIPRS_GATE_LINT_HOOK="$MAIN_CHECKOUT/.git/hooks/pre-commit"
     fi
 
-    echo "Running pre-push test suite on MARS for $TREE..."
-    if ! "$MARS_RUN" gate ${RUN_ARGS[@]+"${RUN_ARGS[@]}"}; then
+    echo "Running pre-push test suite through the depot for $TREE..."
+    if ! "$DEPOT_RUN" gate ${RUN_ARGS[@]+"${RUN_ARGS[@]}"}; then
         echo ""
-        echo "Pre-push tests failed (or MARS could not be reached). Push aborted."
-        echo "MARS down: LIBVIPRS_HOOKS_SKIP_MARS=1 git push ... skips this, loudly."
+        echo "Pre-push tests failed (or the depot could not run them). Push aborted."
         echo "A push of failing tests written first: put 'Red-tests: #N' on the tip commit."
         exit 1
     fi

@@ -124,9 +124,11 @@ run_tree() {
 if [ -n "$CORE_TESTS$CORE_LIBS$CORE_DOCS" ]; then
     banner "Running the libviprs targets of this PR (with pdfium)..."
     run_tree "$CORE_DIR" "$CORE_FEATURES" "$CORE_TESTS" "$CORE_LIBS" "$CORE_DOCS"
-    echo ""
-    echo "Cleaning libviprs build artifacts to free disk space..."
-    cargo clean
+    if [ -z "${LIBVIPRS_SCOPE_KEEP_TARGET:-}" ]; then
+        echo ""
+        echo "Cleaning libviprs build artifacts to free disk space..."
+        cargo clean
+    fi
 fi
 
 if [ -n "$TESTS_TESTS" ]; then

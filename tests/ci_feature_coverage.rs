@@ -694,7 +694,7 @@ fn core_manifest() -> String {
 ///
 /// Hosted CI checks the core out at the pin, so the sibling is the pin. The
 /// core's pre-push runs this suite against the core being pushed, and the pin
-/// may be reachable there through git. The MARS gate ships the core as a
+/// may be reachable there through git. The depot gate ships the core as a
 /// one-commit snapshot with no history, though, and then the pin is simply not
 /// there to read. In that case this answers "nothing", so no pending row is
 /// judged stale: staleness is then left to the runs where the core is the pin
