@@ -412,7 +412,7 @@
 # libviprs#1552, and the five pvec lines in Cargo.toml move with it (libviprs-tests#381).
 # Bumped to b39fa2aa, the tip of the libviprs 1578 L2 branch (stroke paint), the first core on pvec 1a9d972; the five pvec lines in Cargo.toml move with it (libviprs-tests#383). It is now on libviprs main as c3f0641a below.
 # Bumped to 3c9c74c1, libviprs main's tip: the core pins the PVec crates at =0.2.1 now, so the pvec lines in Cargo.toml move to =0.2.1 with it.
-39ca3e979b1970598aae777a70d12f1219276772
+2019401ad5398a6548bc280fdd3ae4fc71a86d6c
 # Bumped to c3f0641a, the merge of libviprs#1596 on libviprs main, which carries the 1578 L2 stroke paint work on pvec 1a9d972 (libviprs-tests#383).
 # Bumped to 31eef2b6, the merge of libviprs#1464 (libviprs#1093): the core pins pvec at the merge of pvec#260 (240fcd3d), and libviprs-tests#355 moves the pins here with it.
 # Bumped to 45868476, libviprs main after libviprs#1370 and #1470 merged: the core now lints the non-default jbig2 feature in ci.yml, and the hook line added for it here is red against any core without that cell (libviprs-tests#348).
@@ -430,3 +430,4 @@
 # Bumped to d1ca579a, the tip of libviprs/libviprs#1830, stacked on #1826 and #1825 (part of libviprs#1819): the core takes the PVec crates from crates.io at =0.1.0, so the four pvec lines in Cargo.toml move to the registry with it (tests/pvec_raster_pins.rs now compares versions), and the core's dwg-acadsharp feature is gone into the unpublished libviprs-dwg-acadsharp crate, so its row leaves CORE_FEATURES_NOT_FORWARDED_HERE and the hook's lint line follows ci.yml. It reaches libviprs main when that stack merges, so the pin stays reachable.
 # Bumped to 1771d642, libviprs main's tip as `git ls-remote` answers (E4.6, PVec 0.2.0 from the registry, libviprs#1835 and #1819). It replaces the stack tip d1ca579a, and the pvec lines in Cargo.toml move to =0.2.0 with it (libviprs-tests#396).
 # Bumped to 33bf4341, libviprs main after libviprs#1955, which builds the DWG provider against the libviprs/acadrust fork at 4b2fea6a by git instead of the registry libviprs-acadrust =0.1.0. Cargo.lock moves with it (libviprs-tests#400).
+# Bumped to 2019401a, the merge of libviprs#1976 (the v0.9.0 cut), the core libviprs-cli 63bcfb7c builds against. Since 39ca3e97 only the package version (0.8.0 to 0.9.0) and the changelog moved, so Cargo.lock changes by that one line and the PVec and acadrust lines in Cargo.toml stay (Ref libviprs/libviprs-cli#213).

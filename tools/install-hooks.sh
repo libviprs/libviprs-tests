@@ -202,10 +202,6 @@ exempt_steps() {
             printf '%s\t%s\n' \
                 'cargo build --features s3' 'there to prove a deprecated feature alias still resolves, which the manifest settles without a whole extra build on every commit'
             ;;
-        libviprs-cli)
-            printf '%s\t%s\n' \
-                'Clone libviprs (matching branch or main)' 'CI has to fetch the core to get a sibling; locally it already is one, which is the layout this script assumes'
-            ;;
         libviprs-tests)
             printf '%s\t%s\n' \
                 'Fetch libvips reference suite at pinned revision' 'a network fetch of the pinned reference suite, so it is setup rather than a check' \
